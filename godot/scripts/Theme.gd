@@ -156,3 +156,135 @@ static func label(text: String, size := 19, color := PARCHMENT, font: Font = nul
 
 static func heading(text: String, size := 26, color := BRASS_HI) -> Label:
 	return label(text, size, color, display_font())
+
+
+# --- Art ------------------------------------------------------------------
+#
+# The same paintings the web build shows: one title scene, three captain
+# portraits, and a hero per faction. Textures are cached by path because the
+# port screen rebuilds itself on every refresh, and reloading a 315 KB JPEG
+# each time would hitch.
+
+const ART_TITLE := "res://assets/art/title.jpg"
+const ART_PORTRAITS := "res://assets/art/portraits/captain-%s.jpg"
+const ART_FACTION_HERO := "res://assets/art/office-%s.jpg"
+
+static var _tex_cache := {}
+
+
+static func texture(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_tex_cache[path] = tex
+	return tex
+
+
+## The hero painting for a port, chosen by faction exactly as the web build
+## does: free ports get the tavern, guild ports the counting house, and the
+## Crown's ports the despatch office.
+static func faction_hero(faction: String) -> String:
+	match faction:
+		"free": return ART_FACTION_HERO % "tavern"
+		"guild": return ART_FACTION_HERO % "guild"
+	return ART_FACTION_HERO % "despatch"
+
+
+## A portrait cropped to fill a wide box *from the top*, so the face survives.
+## A 2:3 portrait centred in a 3:1 box loses the head; biasing the crop upward
+## keeps it, which is the whole point of showing a captain's picture.
+static func cover_top(path: String, height := 168.0) -> Control:
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.custom_minimum_size = Vector2(0, height)
+	# Shrink to a flexible height rather than demanding one: the captain cards
+	# sit in a fixed-height row, and an expanding picture would push the stats
+	# row out of the card entirely.
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tex := texture(path)
+	if tex == null:
+		return frame
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(pic)
+	var place := func() -> void:
+		var w := frame.size.x
+		var h := frame.size.y
+		if w <= 0.0 or h <= 0.0:
+			return
+		var ar := float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+		var sw := h * ar
+		var sh := h
+		if sw < w:
+			sw = w
+			sh = w / ar
+		pic.size = Vector2(sw, sh)
+		pic.position = Vector2((w - sw) * 0.5, 0.0)
+	frame.resized.connect(place)
+	place.call_deferred()
+	return frame
+
+
+## A full-bleed painterly backdrop with the web build's dark gradient over it,
+## so headings stay legible on top of a busy image. Rounded like the CSS card.
+static func backdrop(path: String, min_height := 0.0, radius := 16) -> Control:
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", _box(Color("0a1c22"), Color(0, 0, 0, 0), 0, Color(0, 0, 0, 0), radius))
+	panel.clip_contents = true
+	if min_height > 0.0:
+		panel.custom_minimum_size = Vector2(0, min_height)
+
+	var tex := texture(path)
+	if tex == null:
+		# The game must still be legible if a texture is missing from the pack.
+		return panel
+
+	var img := TextureRect.new()
+	img.texture = tex
+	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(img)
+
+	# The web build's two-layer scrim: a horizontal fade so the left side reads,
+	# and a vertical fade so the bottom edge blends into the page.
+	var scrim := TextureRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.texture = _gradient_tex()
+	panel.add_child(scrim)
+	return panel
+
+
+static var _grad_tex: GradientTexture2D = null
+
+
+static func _gradient_tex() -> GradientTexture2D:
+	if _grad_tex != null:
+		return _grad_tex
+	var g := Gradient.new()
+	# Dark at the left *and* along the bottom, so a heading plus a paragraph
+	# stays readable wherever the painting happens to be busy.
+	g.offsets = PackedFloat32Array([0.0, 0.38, 0.68, 1.0])
+	g.colors = PackedColorArray([
+		Color(0.016, 0.063, 0.078, 0.95),
+		Color(0.016, 0.063, 0.078, 0.62),
+		Color(0.016, 0.063, 0.078, 0.22),
+		Color(0.016, 0.063, 0.078, 0.0),
+	])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_from = Vector2(0.0, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 8
+	_grad_tex = t
+	return t

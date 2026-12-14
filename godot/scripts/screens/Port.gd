@@ -18,17 +18,34 @@ func refresh() -> void:
 	add_child(scroll)
 	var col: VBoxContainer = scroll.get_child(0)
 
-	# --- Hero
-	var hero := Ui.panel()
+	# --- Hero, painted with the faction's harbour scene the way the web build
+	# fills .port-hero. Only the name, epithet and faction chip sit on the
+	# painting; the blurb follows underneath, as it does on the web, so a long
+	# description can never be clipped by a picture.
+	# A fixed height: the panel has no content of its own to derive a minimum
+	# from (the painting is a child rect), so without one it collapses to zero.
+	var hero := SeaTheme.backdrop(SeaTheme.faction_hero(str(p.faction)), 190.0)
+	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	col.add_child(hero)
-	var hbody := Ui.vbox(6)
-	hero.add_child(hbody)
+	var hmargin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		hmargin.add_theme_constant_override("margin_" + side, 22)
+	hero.add_child(hmargin)
+	var hbody := Ui.vbox(4)
+	hbody.size_flags_vertical = Control.SIZE_SHRINK_END
+	hmargin.add_child(hbody)
 	hbody.add_child(Ui.heading(p.name, 40))
 	hbody.add_child(Ui.label(p.epithet, 22, SeaTheme.BRASS))
 	var faction: Dictionary = Data.FACTIONS.get(p.faction, Data.FACTIONS.none)
-	hbody.add_child(Ui.pill(faction.name, Color(faction.color)))
-	hbody.add_child(Ui.prose(p.blurb))
-	hbody.add_child(Ui.small("%s  ·  Specialty: %s  ·  Demand: %s" % [
+	var chip_wrap := Ui.hbox(0)
+	chip_wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip_wrap.add_child(Ui.pill(faction.name, Color(faction.color)))
+	hbody.add_child(chip_wrap)
+
+	var blurb := Ui.prose(p.blurb)
+	col.add_child(blurb)
+	col.add_child(Ui.small("%s  ·  Specialty: %s  ·  Demand: %s" % [
 		p.sea, Data.good(p.specialty).name, ", ".join(p.demand.map(func(g): return Data.good(g).name))], SeaTheme.MUTED))
 
 	# --- Ship status

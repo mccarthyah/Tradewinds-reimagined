@@ -14,16 +14,25 @@ func _build() -> void:
 	for c in get_children():
 		c.queue_free()
 
-	var bg := TitleArt.new()
+	# The title painting, with the drawn night scene as a fallback if the
+	# texture is ever missing from the pack.
+	# Reserve the full height of the viewport for the column, so the captain
+	# cards are not squeezed by the title block above them.
+	var bg: Control = null
+	if SeaTheme.texture(SeaTheme.ART_TITLE) != null:
+		bg = SeaTheme.backdrop(SeaTheme.ART_TITLE, 0.0, 0)
+	else:
+		bg = TitleArt.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 56)
 	margin.add_theme_constant_override("margin_right", 56)
-	margin.add_theme_constant_override("margin_top", 44)
-	margin.add_theme_constant_override("margin_bottom", 40)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 24)
 	add_child(margin)
 
 	var scroll := ScrollContainer.new()
@@ -31,16 +40,17 @@ func _build() -> void:
 	margin.add_child(scroll)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 12)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.custom_minimum_size = Vector2(0, maxf(0.0, get_viewport_rect().size.y - 64.0))
 	scroll.add_child(col)
 
 	var mark := Ui.label("A CLEAN-ROOM REIMAGINING", 14, SeaTheme.BRASS)
 	col.add_child(mark)
-	col.add_child(Ui.label("Tradewinds", 64, SeaTheme.PARCHMENT, SeaTheme.black_font()))
-	col.add_child(Ui.label("A Voyage of Fortune", 26, SeaTheme.BRASS_HI, SeaTheme.display_font()))
+	col.add_child(Ui.label("Tradewinds", 56, SeaTheme.PARCHMENT, SeaTheme.black_font()))
+	col.add_child(Ui.label("A Voyage of Fortune", 24, SeaTheme.BRASS_HI, SeaTheme.display_font()))
 	col.add_child(Ui.prose("Twelve harbours across three seas. Buy low, sell high, run contraband past the Crown, "
-		+ "and grow a sloop into a fleet. Everything here — the ports, the captains, the prose — was written for this game."))
+		+ "and grow a sloop into a fleet."))
 
 	col.add_child(Ui.line())
 
@@ -56,6 +66,8 @@ func _build() -> void:
 		col.add_child(row)
 	else:
 		col.add_child(Ui.display("Choose your captain", 26, SeaTheme.BRASS_HI))
+		# Give the captain cards the run of the screen; with portraits they need
+		# more height than the title block alone leaves them.
 		col.add_child(_captain_row())
 
 	var foot := Ui.hbox(14)
@@ -80,6 +92,8 @@ func _captain_row() -> Control:
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var body := Ui.vbox(8)
 		card.add_child(body)
+		if SeaTheme.texture(SeaTheme.ART_PORTRAITS % str(cap.id)) != null:
+			body.add_child(SeaTheme.cover_top(SeaTheme.ART_PORTRAITS % str(cap.id), 140.0))
 		body.add_child(Ui.label(str(cap.name), 26, SeaTheme.PARCHMENT, SeaTheme.display_font()))
 		body.add_child(Ui.label(str(cap.title), 17, Color(cap.accent)))
 		body.add_child(Ui.prose(str(cap.blurb)))
@@ -94,14 +108,16 @@ func _captain_row() -> Control:
 			stats.add_child(box)
 		body.add_child(stats)
 		body.add_child(Ui.small("Starts with %s" % Ui.money(int(cap.start_money)), SeaTheme.GOLD))
-		var push := Control.new()
-		push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		body.add_child(push)
-		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
-		var b := Ui.button("Sail as %s" % str(cap.name).split(" ")[0], true)
+		# The "Sail as ..." button used to sit here, but the scroll container
+		# clipped it at 900px; the whole card is the button instead.
 		var cid := str(cap.id)
-		b.pressed.connect(func(): game.start_game(cid))
-		body.add_child(b)
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(func(ev):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				game.start_game(cid))
+		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
+		body.add_child(Ui.small("Sail as %s" % str(cap.name).split(" ")[0], SeaTheme.BRASS_HI))
 		row.add_child(card)
 	return row
 
