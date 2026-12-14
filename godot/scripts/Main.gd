@@ -642,6 +642,20 @@ func _show_event(event_id: String) -> void:
 	body.add_theme_constant_override("separation", 10)
 	panel.add_child(body)
 	body.add_child(SeaTheme.heading(ev.title, 28))
+	var art := SeaTheme.texture("res://assets/art/encounters/%s.jpg" % event_id)
+	if art != null:
+		var frame := Control.new()
+		frame.custom_minimum_size.y = 200.0
+		frame.clip_contents = true
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var picture := TextureRect.new()
+		picture.texture = art
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(picture)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		body.add_child(frame)
 	body.add_child(Ui.prose(ev.text))
 	body.add_child(Ui.line())
 

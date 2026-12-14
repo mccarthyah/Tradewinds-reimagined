@@ -1,3 +1,4 @@
+import { SEA_EVENTS } from '../src/data/events.js';
 import { readFileSync } from 'node:fs';
 import { atlas } from '../src/art/atlas.js';
 import { vessel } from '../src/art/fleet.js';
@@ -286,5 +287,15 @@ test('chart keeps every destination clickable and marks the intended course', ()
     assert.equal(svg.match(/data-action="chart-select"/g).length, PORTS.length);
     assert.match(svg, /selected [^"]+" data-action="chart-select" data-port="crescent"/);
     assert.match(svg, /stroke-dasharray="7 5"/);
+  }
+});
+
+
+test('every sea encounter has matching art for both builds', () => {
+  for (const { id } of SEA_EVENTS) {
+    const web = readFileSync(new URL(`../public/art/encounters/${id}.jpg`, import.meta.url));
+    const godot = readFileSync(new URL(`../godot/assets/art/encounters/${id}.jpg`, import.meta.url));
+    assert.deepEqual(web.subarray(0, 2), Buffer.from([0xff, 0xd8]), `${id} is a JPEG`);
+    assert.ok(web.equals(godot), `${id} matches across builds`);
   }
 });

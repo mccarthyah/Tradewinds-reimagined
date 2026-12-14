@@ -54,6 +54,9 @@ func _journey() -> bool:
 	for item in Data.SHIPS + Data.CONSORTS + Data.GOODS + Data.PORTS + [{"id":"verge"}, {"id":"raider"}, {"id":"patrol"}]:
 		var tex := SeaTheme.texture("res://assets/art/illustrations/%s.svg" % item.id)
 		check(tex != null and tex.get_width() > 0, "illustration loads " + str(item.id))
+	for event in SeaEvents.EVENTS:
+		var path := "res://assets/art/encounters/%s.jpg" % event.id
+		check(SeaTheme.texture(path) != null, "encounter art loads " + str(event.id))
 	ui.start_game("mara")
 	await process_frame
 	for tab in ui.screens:
@@ -98,6 +101,7 @@ func _journey() -> bool:
 	await _reload()
 	press("Carry on")
 	await process_frame
+	check_modal_size()
 	press("Beat to quarters")
 	await _reload()
 	press("Beat to quarters")

@@ -395,3 +395,13 @@
   .compass-deco { display: none; }
   .modal-head, .modal-body { padding-left: 18px; padding-right: 18px; }
 }
+
+/* Encounter art sits above the story, without overlaying the choices. */
+.encounter-art {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 24vh, 220px);
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}

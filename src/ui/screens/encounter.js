@@ -29,6 +29,7 @@ export function renderEncounter(root, G) {
       </div>
       <div class="screen-scroll" style="display:flex;justify-content:center">
         <div class="panel panel-pad sail-fade" style="width:min(780px,100%);align-self:start">
+          ${!s.outcome ? `<img class="encounter-art" src="/art/encounters/${escapeHtml(ev.id)}.jpg" alt="" decoding="async">` : ''}
           <p class="prose" style="font-size:1.1rem">${escapeHtml(ev.text)}</p>
           ${s.outcome
             ? `<div class="modal-outcome" style="margin-top:20px">${escapeHtml(s.outcome)}</div>

@@ -8,7 +8,6 @@ These are suggested additions to the game. The existing screens load without the
 
 | Priority | Screen | Missing artwork | Suggested first pass |
 | --- | --- | --- | --- |
-| 1 | Encounters at sea | 10 story illustrations | Start with the dark ship in *A Ship With No Lamps*, the creature in *The Long Back* and the false lights in *Lanterns on the Rocks*. Use a wide composition with the subject near the centre. |
 | 2 | Merchant races | Three rival portraits and identifying pennants | Give Nell Rook, Oswin Reed and Tala Penn distinct faces and colours. Repeat their pennants in the race board and route indicators. |
 | 3 | Tavern | Six officer portraits | Draw the bosun, gunner, carpenter, surgeon, navigator and purser as a matched group. Reuse their headshots once hired. |
 | 4 | Passage and battle | Weather and damage states | Differentiate calm, fog, squalls, shoals and debris. Add a torn-sail state for badly damaged ships and a sinking or retreating pose. |
@@ -18,6 +17,7 @@ These are suggested additions to the game. The existing screens load without the
 
 ## What is covered
 
+- All 10 encounters at sea have story illustrations in both editions. The matching JPEGs live in `public/art/encounters/` and `godot/assets/art/encounters/`, keyed by event ID.
 - All 12 ports have an individual chart landmark that also appears in the animated harbour. The terrain behind the skyline still shares the same visual structure.
 - The chart includes coastlines, shallows, ports, survey lines and the selected course.
 - All six flagships, three consorts and two enemy colour variants have illustrated profiles. The two opponents use the brig and frigate hulls.
