@@ -67,6 +67,8 @@ func _journey() -> bool:
 	for ship in Data.SHIPS + [{"id": "raider"}, {"id": "patrol"}]:
 		check(SeaTheme.texture("res://assets/art/illustrations/%s-torn.svg" % ship.id) != null,
 			"torn sails load for " + ship.id)
+	for fid in ["crown", "guild", "free"]:
+		check(SeaTheme.texture("res://assets/art/illustrations/seal-%s.svg" % fid) != null, "faction seal loads " + fid)
 	ui.start_game("mara")
 	await process_frame
 	for tab in ui.screens:

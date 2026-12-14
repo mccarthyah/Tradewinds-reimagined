@@ -9,6 +9,7 @@ import { vessel } from '../src/art/fleet.js';
 import { SHIPS, CONSORTS, NAVAL_UPGRADES } from "../src/data/ships.js";
 import { RELICS } from "../src/data/crew.js";
 import { fittingIcon } from "../src/art/fittings.js";
+import { factionSeals, factionSeal } from "../src/art/seals.js";
 
 const dir = new URL('../godot/assets/art/illustrations/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -28,3 +29,5 @@ bake('raider-torn', vessel('brig', 480, '#ed6546', true));
 bake('patrol-torn', vessel('frigate', 480, '#ffc549', true));
 
 for (const item of [...RELICS, ...NAVAL_UPGRADES]) bake(item.id, fittingIcon(item.id));
+
+for (const id of Object.keys(factionSeals)) bake(`seal-${id}`, factionSeal(id));

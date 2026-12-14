@@ -94,6 +94,15 @@ static func illustration(id: String, width: float, height: float) -> TextureRect
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pic
 
+## Show the issuer, not every faction affected by a contract's reward.
+static func contract_seal(kind: String, extent := 32.0) -> TextureRect:
+	match kind:
+		"royal", "hunt":
+			return illustration("seal-crown", extent, extent)
+		"delivery":
+			return illustration("seal-guild", extent, extent)
+	return null
+
 static func spacer() -> Control:
 	var c := Control.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

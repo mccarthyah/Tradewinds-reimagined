@@ -28,6 +28,9 @@ func refresh() -> void:
 			var body := Ui.vbox(4)
 			card.add_child(body)
 			var head := Ui.hbox(8)
+			var seal := Ui.contract_seal(str(q.get("kind", "")))
+			if seal != null:
+				head.add_child(seal)
 			head.add_child(Ui.label(str(q.title), 20, SeaTheme.GOOD if done else SeaTheme.BRASS_HI))
 			head.add_child(Ui.spacer())
 			head.add_child(Ui.pill("Complete" if done else "Stage %d / %d" % [mini(int(q.stage) + 1, q.stages.size()), q.stages.size()],

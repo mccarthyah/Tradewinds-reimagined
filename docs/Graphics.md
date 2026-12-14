@@ -12,7 +12,7 @@ These are suggested additions to the game. The existing screens load without the
 | 3 | Tavern (browser edition) | Six officer portraits | Godot already shows all six portraits on the hiring cards and keeps them visible after hiring. |
 | 4 | Passage and battle (browser edition) | Weather and damage states | Godot now depicts calm, fog, squalls, shoals and flotsam, plus torn sails and retreat on disengagement. |
 | 5 | Tavern, journal and shipyard (browser edition) | Six relic icons and six upgrade icons | Godot displays all twelve miniatures and reuses owned-item icons in the journal. |
-| 6 | Factions and contracts | Three heraldic seals | Give the Crown, Salt Guild and Free Captains a distinct shape alongside the existing faction colours. Repeat each seal on relevant orders. |
+| 6 | Factions and contracts (browser edition) | Three heraldic seals | Godot uses distinct seals in harbours and faction standings, and repeats the issuer’s seal on offers, accepted contracts, and Crown papers. |
 | 7 | Market and retirement | A dedicated waterfront market painting and three closing scenes | Show the trading stalls in a short banner. Commission separate scenes for a quiet retirement, a merchant fortune and a legendary voyage. |
 
 ## What is covered
@@ -26,6 +26,6 @@ These are suggested additions to the game. The existing screens load without the
 
 ## Maintaining the artwork
 
-The web edition draws the original vectors from `src/art/atlas.js`, `landmarks.js`, `fleet.js` `cargo.js` and `fittings.js`. After editing them, run `node tools/draw-art.mjs` to refresh the SVG textures in `godot/assets/art/illustrations/`. Import the Godot project before testing or exporting.
+The web edition draws the original vectors from `src/art/atlas.js`, `landmarks.js`, `fleet.js` `cargo.js`, `fittings.js` and `seals.js`. After editing them, run `node tools/draw-art.mjs` to refresh the SVG textures in `godot/assets/art/illustrations/`. Import the Godot project before testing or exporting.
 
 Run `node --test tests/regression.test.mjs` to check the generated copies against the source vectors. The Godot journey test checks that all illustrations load and that the first journal objective has enough width to wrap.

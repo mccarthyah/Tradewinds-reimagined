@@ -33,8 +33,10 @@ func refresh() -> void:
 	hbody.add_child(Ui.heading(p.name, 40))
 	hbody.add_child(Ui.label(p.epithet, 22, SeaTheme.BRASS))
 	var faction: Dictionary = Data.FACTIONS.get(p.faction, Data.FACTIONS.none)
-	var chip_wrap := Ui.hbox(0)
+	var chip_wrap := Ui.hbox(5)
 	chip_wrap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if p.faction in ["crown", "guild", "free"]:
+		chip_wrap.add_child(Ui.illustration("seal-" + p.faction, 30, 30))
 	chip_wrap.add_child(Ui.pill(faction.name, Color(faction.color)))
 	hbody.add_child(chip_wrap)
 

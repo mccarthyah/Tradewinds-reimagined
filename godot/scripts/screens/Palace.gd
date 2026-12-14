@@ -34,6 +34,9 @@ func refresh() -> void:
 		col.add_child(Ui.display("Today’s errands", 25))
 	for offer in offers:
 		var row := Ui.hbox(12)
+		var seal := Ui.contract_seal(offer.kind, 40.0)
+		if seal != null:
+			row.add_child(seal)
 		var objective := Ui.flow(offer.stages[0].text)
 		objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(objective)
@@ -60,10 +63,13 @@ func refresh() -> void:
 	for fid in ["crown", "guild", "free"]:
 		var f: Dictionary = Data.FACTIONS[fid]
 		var v := int(st.rep.get(fid, 0))
+		var badge := Ui.hbox(5)
+		badge.add_child(Ui.illustration("seal-" + fid, 44, 44))
 		var box := Ui.vbox(-2)
 		box.add_child(Ui.small(f.get("short", fid).to_upper(), Color(f.color)))
 		box.add_child(Ui.label("%s (%+d)" % [st.faction_label(v), v], 18, Ui.rep_color(v)))
-		reps.add_child(box)
+		badge.add_child(box)
+		reps.add_child(badge)
 	sc.add_child(reps)
 	sc.add_child(Ui.small("Heat %d — the Crown's interest in your cargo. It cools at sea and after a pardon." % st.heat, SeaTheme.MUTED))
 
@@ -76,6 +82,7 @@ func refresh() -> void:
 	var letter_card := Ui.panel()
 	var lrow := Ui.hbox(12)
 	letter_card.add_child(lrow)
+	lrow.add_child(Ui.illustration("seal-crown", 40, 40))
 	var ltxt := Ui.vbox(-2)
 	ltxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ltxt.add_child(Ui.label("Letter of Passage", 19))
@@ -91,6 +98,7 @@ func refresh() -> void:
 	var pardon_card := Ui.panel()
 	var prow := Ui.hbox(12)
 	pardon_card.add_child(prow)
+	prow.add_child(Ui.illustration("seal-crown", 40, 40))
 	var ptxt := Ui.vbox(-2)
 	ptxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ptxt.add_child(Ui.label("Governor's Pardon", 19))
