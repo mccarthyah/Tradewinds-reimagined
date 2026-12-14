@@ -184,12 +184,12 @@ static func texture(path: String) -> Texture2D:
 
 ## The hero painting for a port, chosen by faction exactly as the web build
 ## does: free ports get the tavern, guild ports the counting house, and the
-## Crown's ports the despatch office.
+## Crown's ports the dispatch office.
 static func faction_hero(faction: String) -> String:
 	match faction:
 		"free": return ART_FACTION_HERO % "tavern"
 		"guild": return ART_FACTION_HERO % "guild"
-	return ART_FACTION_HERO % "despatch"
+	return ART_FACTION_HERO % "dispatch"
 
 
 ## A portrait cropped to fill a wide box *from the top*, so the face survives.

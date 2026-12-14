@@ -512,7 +512,7 @@ export function renderPalace(root, G) {
 
 function describeOffer(s, o) {
   switch (o.type) {
-    case 'despatch':
+    case 'dispatch':
       return `Carry a sealed letter to ${PORTS_BY_ID[o.target].name}. Do not open it. Do not lose it. Do not, under any circumstances, read it aloud in a tavern.`;
     case 'delivery':
       return `Bring ${o.qty} crates of ${GOODS_BY_ID[o.good].name} to ${PORTS_BY_ID[o.target].name}. The Guild pays on delivery, not on excuses.`;

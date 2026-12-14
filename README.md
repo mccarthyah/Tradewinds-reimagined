@@ -103,7 +103,7 @@ parity: 808 values compared across 9 sections, 0 differences
   pirates think twice before closing.
 - **Bank** crowns for weekly interest, borrow from the Salt Guild when a cargo
   is too good to miss, and buy pardons when the Crown's interest gets hot.
-- **Take errands** from governors and guildhalls — sealed despatches, cargo
+- **Take errands** from governors and guildhalls — sealed dispatches, cargo
   runs, bounties, survey contracts — and each captain has a personal quest
   tying their origin to the three seas.
 - **Three captains**, three openings, three quarrels: Mara Vell (the ledger's

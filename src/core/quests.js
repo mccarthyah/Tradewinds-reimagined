@@ -5,13 +5,13 @@ import { GOODS_BY_ID } from '../data/goods.js';
 
 export function buildQuestFromOffer(state, offer) {
   // offer is a plain object from court or a scripted errand.
-  if (offer.type === 'despatch') {
+  if (offer.type === 'dispatch') {
     const target = offer.target || 'ketah';
     const port = PORTS_BY_ID[target];
     return {
       id: `royal_${state.day}_${target}`,
       kind: 'royal',
-      title: 'A Royal Despatch',
+      title: 'A Royal Dispatch',
       giver: 'The Governor',
       desc: `Carry the Governor’s sealed letter to ${port.name} without opening it. The Governor’s men will be watching, and so will the Free Captains.`,
       stages: [
@@ -86,7 +86,7 @@ export function courtOffersFor(state, portId) {
   if ((seed + 0) % 3 === 0) {
     const targets = PORTS.filter((p) => p.id !== portId);
     const target = targets[(seed * 3) % targets.length];
-    offers.push({ id: 'despatch', type: 'despatch', title: 'The Sealed Despatch', target: target.id, reward: 2200 });
+    offers.push({ id: 'dispatch', type: 'dispatch', title: 'The Sealed Dispatch', target: target.id, reward: 2200 });
   }
   if ((seed + 1) % 3 === 0) {
     const goods = ['cocoa', 'spice', 'rum', 'salt', 'tea'];

@@ -345,7 +345,7 @@ export const COURT_EVENTS = [
       {
         id: 'accept',
         label: 'Accept the letter.',
-        acceptQuest: 'royal_despatch',
+        acceptQuest: 'royal_dispatch',
       },
       {
         id: 'decline',

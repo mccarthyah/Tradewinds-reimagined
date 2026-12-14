@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0ps6rhpp4vu0"
-path="res://.godot/imported/office-despatch.jpg-5504aad3d8b01f404f3e34cbd8e898d6.ctex"
+uid="uid://crhtrbjgxscw0"
+path="res://.godot/imported/office-dispatch.jpg-f37f4018ee020ecbdc6a827bd5d3696a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/office-despatch.jpg"
-dest_files=["res://.godot/imported/office-despatch.jpg-5504aad3d8b01f404f3e34cbd8e898d6.ctex"]
+source_file="res://assets/art/office-dispatch.jpg"
+dest_files=["res://.godot/imported/office-dispatch.jpg-f37f4018ee020ecbdc6a827bd5d3696a.ctex"]
 
 [params]
 

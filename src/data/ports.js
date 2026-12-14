@@ -226,7 +226,7 @@ export const OFFICES = {
     id: 'market',
     name: 'The Public Market',
     blurb: 'Salt, silk, spice and sentiment. Ask what the price is; never ask why.',
-    art: 'office-despatch.jpg',
+    art: 'office-dispatch.jpg',
   },
   shipyard: {
     id: 'shipyard',

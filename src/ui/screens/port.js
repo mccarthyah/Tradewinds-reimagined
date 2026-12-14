@@ -44,7 +44,7 @@ export function renderPort(root, G) {
   ${hud(s, 'port')}
   <div class="stage">
     <div class="stage-inner">
-      <div class="port-hero" style="background-image:url('/art/office-${port.faction === 'free' ? 'tavern' : port.faction === 'guild' ? 'guild' : 'despatch'}.jpg')">
+      <div class="port-hero" style="background-image:url('/art/office-${port.faction === 'free' ? 'tavern' : port.faction === 'guild' ? 'guild' : 'dispatch'}.jpg')">
         <div class="port-hero-top">
           <div>
             <div class="eyebrow" style="margin-bottom:6px">${escapeHtml(port.sea)}</div>
