@@ -19,6 +19,9 @@ func refresh() -> void:
 
 	col.add_child(Ui.heading("The Tavern", 34))
 	col.add_child(Ui.small("A quiet booth, a loud tab, and men who ask only what you can carry.", SeaTheme.BRASS))
+	var banner := SeaTheme.office_banner("tavern")
+	if banner != null:
+		col.add_child(banner)
 
 	# --- Rumours
 	var rcard := Ui.panel()

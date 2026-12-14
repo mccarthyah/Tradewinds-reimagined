@@ -698,3 +698,25 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .consort-pip .meter { height: 4px; margin: 0; }
+
+/* Office banner: the painting sits above the working area, the way the harbour
+   hero sits above the port screen. Height is capped so the work below keeps
+   the screen. The caption is laid over the art in screens.css. */
+.office-art {
+  flex: none;
+  margin-bottom: clamp(10px, 1.4vw, 16px);
+  height: clamp(120px, 20vh, 190px);
+  min-height: 120px;
+}
+
+/* The captain's own portrait beside their name on the Ledger. */
+.career-portrait {
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  flex: none;
+  box-shadow: var(--shadow-card);
+}

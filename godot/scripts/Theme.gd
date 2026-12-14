@@ -169,6 +169,37 @@ const ART_TITLE := "res://assets/art/title.jpg"
 const ART_PORTRAITS := "res://assets/art/portraits/captain-%s.jpg"
 const ART_FACTION_HERO := "res://assets/art/office-%s.jpg"
 
+## The paintings behind each office screen, matching the web build's OFFICES
+## table: the market borrows the dispatch office, the syndicate the tavern,
+## the shipyard the chandler's, the counting house the bank, and the palace or
+## guildhall depending on which side of the law runs the port.
+const ART_OFFICE := {
+	"shipyard": "res://assets/art/office-chandlery.jpg",
+	"tavern": "res://assets/art/office-tavern.jpg",
+	"palace": "res://assets/art/office-palace.jpg",
+	"guildhall": "res://assets/art/office-guild.jpg",
+	# In this port the Counting House is a section of the palace screen rather
+	# than a screen of its own, so its vault painting hangs there.
+	"bank": "res://assets/art/office-bank.jpg",
+}
+
+
+static func office_art(office_id: String) -> String:
+	return str(ART_OFFICE.get(office_id, ""))
+
+
+## A painted banner for an office screen: the same 12:7 interiors the web
+## build shows, cropped to a band the way its .office-art does. Content sits
+## below the banner, never on it -- at this height nothing would be legible.
+static func office_banner(office_id: String, height := 140.0) -> Control:
+	var path := office_art(office_id)
+	if path == "" or texture(path) == null:
+		return null
+	var panel := backdrop(path, height, 14)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return panel
+
 static var _tex_cache := {}
 
 

@@ -17,10 +17,18 @@ import { courtOffersFor, buildQuestFromOffer } from '../../core/quests.js';
 import { shipSilhouette, pennant } from '../../art/svg.js';
 import { icon } from '../../art/icons.js';
 import { FACTIONS } from '../../data/ports.js';
+import { CAPTAINS_BY_ID } from '../../data/captains.js';
 import { GOODS_BY_ID } from '../../data/goods.js';
 import { sfx } from '../audio.js';
 
-function officeHeader(s, title, blurb, active) {
+// Each office has a painting; show it as a banner above the working area, the
+// way the harbour screen shows the port hero. The .office-art styles have been
+// sitting in screens.css since the beginning waiting for this.
+function officeHeader(s, title, blurb, active, art) {
+  // The screen-head above already carries the title and blurb, so the banner
+  // is pure painting -- no caption, nothing to read twice.
+  const artBlock = art ? `
+      <div class="office-art" style="background-image:url('/art/${escapeHtml(art)}')"></div>` : '';
   return `
   ${hud(s, active)}
   <div class="stage">
@@ -34,7 +42,8 @@ function officeHeader(s, title, blurb, active) {
         <div class="screen-actions">${navTabs(active)}
           <button class="btn btn-sm btn-ghost" data-action="goto" data-screen="port">Back to Harbour</button>
         </div>
-      </div>`;
+      </div>
+      ${artBlock}`;
 }
 function officeFooter(s) {
   return `</div></div>${ticker(s)}`;
@@ -46,7 +55,7 @@ export function renderShipyard(root, G) {
   const current = shipDef(s);
   const hullPct = s.ship.hull / s.ship.maxHull;
   root.innerHTML = `
-  ${officeHeader(s, 'The Shipyard', OFFICES.shipyard.blurb, 'shipyard')}
+  ${officeHeader(s, 'The Shipyard', OFFICES.shipyard.blurb, 'shipyard', OFFICES.shipyard.art)}
     <div class="screen-scroll">
       <div class="office-layout">
         <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
@@ -238,7 +247,7 @@ export function renderBank(root, G) {
   const s = G.state;
   const bank = s.bank || 0;
   root.innerHTML = `
-  ${officeHeader(s, 'The Counting House', OFFICES.bank.blurb, 'port')}
+  ${officeHeader(s, 'The Counting House', OFFICES.bank.blurb, 'port', OFFICES.bank.art)}
     <div class="screen-scroll">
       <div class="office-layout">
         <div class="panel panel-pad">
@@ -338,7 +347,7 @@ export function renderTavern(root, G) {
   const rumours = (s.rumours || []).filter((r) => r.until >= s.day);
   const relic = offerRelic(s, s.port);
   root.innerHTML = `
-  ${officeHeader(s, 'The Tavern Syndicate', OFFICES.syndicate.blurb, 'tavern')}
+  ${officeHeader(s, 'The Tavern Syndicate', OFFICES.syndicate.blurb, 'tavern', OFFICES.syndicate.art)}
     <div class="screen-scroll">
       <div class="office-layout">
         <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
@@ -435,7 +444,7 @@ export function renderPalace(root, G) {
   const offers = courtOffersFor(s, s.port).filter((o) => !s.quests.some((q) => !q.done && q.kind === (o.type === 'hunt' ? 'navy' : o.type)));
   const quests = (s.quests || []).filter((q) => !q.done);
   root.innerHTML = `
-  ${officeHeader(s, isCrown ? 'The Governor’s Office' : 'The Guildhall', isCrown ? OFFICES.palace.blurb : OFFICES.guildhall.blurb, 'palace')}
+  ${officeHeader(s, isCrown ? 'The Governor’s Office' : 'The Guildhall', isCrown ? OFFICES.palace.blurb : OFFICES.guildhall.blurb, 'palace', isCrown ? OFFICES.palace.art : OFFICES.guildhall.art)}
     <div class="screen-scroll">
       <div class="office-layout">
         <div class="panel" style="display:flex;flex-direction:column;min-height:0">
@@ -537,10 +546,13 @@ export function renderCareer(root, G) {
   <div class="stage">
     <div class="stage-inner">
       <div class="screen-head">
-        <div class="titles">
-          <div class="eyebrow" style="margin-bottom:6px">The Captain’s Ledger</div>
-          <h2>${escapeHtml(s.captain.name)}</h2>
-          <div class="sub">${escapeHtml(rank.name)} · ${formatDate(s.day)}</div>
+        <div class="titles" style="display:flex;align-items:center;gap:16px">
+          <img class="career-portrait" src="/art/portraits/${escapeHtml((CAPTAINS_BY_ID[s.captainId]?.portrait) || 'captain-mara.jpg')}" alt="">
+          <div>
+            <div class="eyebrow" style="margin-bottom:6px">The Captain’s Ledger</div>
+            <h2>${escapeHtml(s.captain.name)}</h2>
+            <div class="sub">${escapeHtml(rank.name)} · ${formatDate(s.day)}</div>
+          </div>
         </div>
         <div class="screen-actions">${navTabs('career')}
           <button class="btn btn-sm btn-ghost" data-action="end-game" ${netWorth(s) < 100000 ? 'disabled' : ''}>Retire a Legend</button>

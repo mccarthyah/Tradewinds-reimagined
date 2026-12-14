@@ -18,8 +18,16 @@ func refresh() -> void:
 	add_child(scroll)
 	var col: VBoxContainer = scroll.get_child(0)
 
-	col.add_child(Ui.heading("The Governor's Office", 34))
+	# A guild port has a Guildhall, not a Governor; the web build makes the
+	# same distinction.
+	var is_guild := str(p.faction) == "guild"
+	col.add_child(Ui.heading("The Guildhall" if is_guild else "The Governor's Office", 34))
 	col.add_child(Ui.small("%s  ·  Letters of marque, pardons, and the occasional discreet errand." % p.name, SeaTheme.BRASS))
+	# The office painting follows the port's loyalty: the Guildhall for a guild
+	# port, the Governor's palace for the Crown.
+	var banner := SeaTheme.office_banner("guildhall" if is_guild else "palace")
+	if banner != null:
+		col.add_child(banner)
 
 	# --- Standing
 	var stand := Ui.panel()
@@ -76,6 +84,9 @@ func refresh() -> void:
 	# --- Counting house
 	col.add_child(Ui.line())
 	col.add_child(Ui.display("The Counting House", 26))
+	var vault := SeaTheme.office_banner("bank", 120.0)
+	if vault != null:
+		col.add_child(vault)
 	var bank_card := Ui.panel()
 	col.add_child(bank_card)
 	var bc := Ui.vbox(8)

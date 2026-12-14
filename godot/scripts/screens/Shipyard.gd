@@ -19,6 +19,9 @@ func refresh() -> void:
 
 	col.add_child(Ui.heading("The Shipyard", 34))
 	col.add_child(Ui.small("Clerks will sell you a ship. Shipwrights will sell you a better one.", SeaTheme.BRASS))
+	var banner := SeaTheme.office_banner("shipyard")
+	if banner != null:
+		col.add_child(banner)
 
 	# --- Repair and crew
 	var top := Ui.hbox(14)

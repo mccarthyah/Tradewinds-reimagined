@@ -19,11 +19,17 @@ func refresh() -> void:
 	add_child(scroll)
 	var col: VBoxContainer = scroll.get_child(0)
 
-	# --- Hero: who you are
+	# --- Hero: who you are, with the portrait down the left of the text.
 	var hero := Ui.panel()
 	col.add_child(hero)
+	var split := Ui.hbox(0)
+	hero.add_child(split)
+	var portrait_path := SeaTheme.ART_PORTRAITS % str(st.captain_id)
+	if SeaTheme.texture(portrait_path) != null:
+		split.add_child(SeaTheme.cover_side(portrait_path, 150.0))
 	var hc := Ui.vbox(6)
-	hero.add_child(hc)
+	hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(hc)
 	hc.add_child(Ui.heading(str(cap.name), 40))
 	hc.add_child(Ui.label(str(cap.title), 21, SeaTheme.BRASS))
 	hc.add_child(Ui.prose(str(cap.blurb)))
