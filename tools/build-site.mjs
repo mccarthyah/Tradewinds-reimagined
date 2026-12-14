@@ -6,9 +6,9 @@
 // URLs like /art/title.jpg would resolve to the wrong place. This script mirrors
 // the dev server's layout into _site/ and rewrites those URLs to be relative.
 //
-// If a Godot web export has been produced (godot/build/web/), it is copied to
-// _site/godot/ as a second, engine-native build of the same game. The export is
-// deliberately NOT committed: it is a 40 MB wasm payload, and CI builds it.
+// The Godot web export lives at godot/build/web/ and is committed, so this
+// build needs no engine and no export templates. It is copied to _site/godot/
+// as a second, engine-native rendering of the same game.
 //
 // Usage: node tools/build-site.mjs
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';

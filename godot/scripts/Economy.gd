@@ -11,8 +11,7 @@ static func market_epoch(day: int) -> int:
 
 static func good_noise(seed: String, port_id: String, good_id: String, epoch: int) -> float:
 	var h := Rng.hash_string("%s|%s|%s|%d" % [seed, port_id, good_id, epoch])
-	var r := Rng.Stream.new(h).next()
-	return 0.86 + r * 0.28
+	return 0.86 + Rng.mulberry32(h) * 0.28
 
 static func season_wave(seed: String, port_id: String, good_id: String, day: int) -> float:
 	var h := Rng.hash_string("%s|wave|%s|%s" % [seed, port_id, good_id])
@@ -81,8 +80,7 @@ static func fair_band(state: GameState, port_id: String, good_id: String) -> Str
 
 static func stock_for(state: GameState, port_id: String, good_id: String) -> int:
 	var h := Rng.hash_string("%s|stock|%s|%s|%d" % [state.seed_str, port_id, good_id, market_epoch(state.day)])
-	var r := Rng.Stream.new(h).next()
-	return 30 + int(floor(r * 90.0))
+	return 30 + int(floor(Rng.mulberry32(h) * 90.0))
 
 static func best_trades(state: GameState, from_port: String, limit := 3) -> Array:
 	var out := []

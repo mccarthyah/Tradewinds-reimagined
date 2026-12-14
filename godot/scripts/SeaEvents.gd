@@ -228,36 +228,58 @@ static func resolve(state: GameState, event_id: String, choice_id: String) -> Di
 	return out
 
 static func _resolve_search(state: GameState) -> Array:
+	## Mirrors the web build's resolveSearch: a medallion can hide contraband,
+	## a bribe can satisfy the searchers, and otherwise the hold is seized.
 	var out := []
-	var found := 0
+	var illegal := []
 	for gid in state.cargo.keys():
-		if Data.illegal_at(state.port, gid) or Data.good(gid).get("tag", "") == "Contraband":
-			found += int(state.cargo[gid])
-	if found > 0:
-		for gid in state.cargo.keys().duplicate():
-			if Data.good(gid).get("tag", "") == "Contraband" or gid == "ivory":
-				var qty := int(state.cargo[gid])
-				state.add_cargo(gid, -qty)
-				out.append("They seize %d crates of %s." % [qty, Data.good(gid).name])
-		state.heat = int(clamp(state.heat + 6, 0, 100))
-	else:
-		out.append("They find nothing worth the paperwork and leave.")
-		if state.rng.chance(0.4):
-			out.append("A clerk slips a note into your hand: the Governor's office has work for discreet captains.")
+		if Data.good(gid).get("tag", "") == "Contraband" or gid == "ivory":
+			illegal.append(gid)
+	if illegal.is_empty():
+		out.append("The boarding party finds nothing more incriminating than a great deal of salt and an unusually philosophical parrot. They wish you a good day.")
+		return out
+
+	var medallion := state.relics.has("salt_medallion")
+	var roll_value := state.rng.next()
+	if medallion and roll_value < 0.55:
+		out.append("The searchers pass within a foot of the false bulkhead and do not see it. The medallion grows warm in your pocket. They leave, puzzled.")
+		state.heat = maxi(0, state.heat - 4)
+		return out
+	if roll_value < 0.4:
+		out.append("The boarding party is thorough, bored, and open to a small gift. They file a report that describes your hold as \"cabbages, mostly\".")
+		state.money = maxi(0, state.money - 250)
+		state.adjust_rep({"crown": -2})
+		state.heat = maxi(0, state.heat - 3)
+		return out
+
+	var lost := []
+	for gid in illegal:
+		var qty := int(state.cargo[gid])
+		state.add_cargo(gid, -qty)
+		lost.append("%d %s" % [qty, Data.good(gid).name])
+	var fine := mini(state.money, 400 + illegal.size() * 150)
+	state.money -= fine
+	state.heat = mini(100, state.heat + 22)
+	state.adjust_rep({"crown": -10})
+	state.add_log("Customs seized %s and fined you %d cr." % [", ".join(lost), fine], "bad")
+	out.append("Customs finds the false bulkhead. They seize %s and fine you %d crowns. The officer suggests, insincerely, that you have a pleasant voyage." % [", ".join(lost), fine])
 	return out
 
 static func _resolve_confiscate(state: GameState) -> Array:
 	var out := []
-	var taken := 0
-	for gid in state.cargo.keys().duplicate():
+	var illegal := []
+	for gid in state.cargo.keys():
 		if Data.good(gid).get("tag", "") == "Contraband" or gid == "ivory":
-			taken += int(state.cargo[gid])
-			state.add_cargo(gid, -int(state.cargo[gid]))
-	state.heat = maxi(0, state.heat - 10)
-	if taken > 0:
-		out.append("%d crates surrendered. Heat falls, and so does your profit." % taken)
-	else:
-		out.append("They search, find nothing, and leave with an apology that costs them nothing.")
+			illegal.append(gid)
+	if illegal.is_empty():
+		out.append("There is nothing to confiscate. The officer is almost disappointed. \"We will be watching you anyway,\" she says, and means it.")
+		state.heat = mini(100, state.heat + 3)
+		return out
+	for gid in illegal:
+		state.add_cargo(gid, -int(state.cargo[gid]))
+	state.heat = maxi(0, state.heat - 12)
+	state.adjust_rep({"crown": 4})
+	out.append("You hand over the contraband with a clear conscience and a heavy heart. The Crown logs your cooperation. It is, in its way, worth something.")
 	return out
 
 ## Apply a list of effect dictionaries. Returns human-readable lines.

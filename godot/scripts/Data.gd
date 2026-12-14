@@ -191,7 +191,7 @@ const CONSORT_NAMES := [
 ]
 
 const PIRATE_NAMES := [
-	"The Broken Drum", "Blackwake", "The Widow's Dowry", "Six Bells",
+	"The Broken Drum", "Blackwake", "The Widow’s Dowry", "Six Bells",
 	"The Marrow", "Hand of Mercy", "Rum and Ruin",
 ]
 

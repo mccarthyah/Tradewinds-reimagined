@@ -268,11 +268,15 @@ static func battle_setup(state: GameState, kind := "pirate", strength := 1.0) ->
 			"guns": int(round((7 + rng.int(0, 4)) * strength)), "crew": int(round(26 * strength)),
 			"kind": "pirate", "over": false, "reload": 0, "board_bonus": 0,
 		}
+	# Draw order matters: the web build picks the wind, then rolls the loot.
+	# Reversing these two silently desynchronises every later draw in a fight.
+	var wind = rng.pick(["Following wind", "Cross wind", "Light airs", "Fresh gale"])
+	var loot := _estimate_loot(state, kind, strength)
 	var battle := {
 		"player": player, "enemy": enemy, "kind": kind, "strength": strength,
 		"round": 1, "log": [], "over": false, "result": null, "surrendered": false,
-		"loot": _estimate_loot(state, kind, strength),
-		"wind": rng.pick(["Following wind", "Cross wind", "Light airs", "Fresh gale"]),
+		"loot": loot,
+		"wind": wind,
 	}
 	state.battle = battle
 	return battle

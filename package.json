@@ -13,7 +13,8 @@
     "build": "node tools/build-site.mjs",
     "godot": "bash tools/build-godot.sh",
     "godot:test": "godot --headless --path godot -s res://tests/smoke.gd",
-    "godot:build": "bash tools/build-godot.sh"
+    "godot:build": "bash tools/build-godot.sh",
+    "parity": "tools/parity.sh"
   },
   "license": "UNLICENSED",
   "devDependencies": {

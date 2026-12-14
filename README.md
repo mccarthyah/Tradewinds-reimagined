@@ -60,13 +60,24 @@ layout into `_site/` and rewrites those URLs to be relative, then sweeps the
 output to prove none are left. The workflow builds and deploys `_site/` on every
 push to `main`.
 
-The Godot build is exported **in CI**, not committed: `index.wasm` alone is
-~40 MB. `tools/build-godot.sh` produces it, and `tools/build-site.mjs` copies
-the result to `_site/godot/` when present. Set a `GODOT_WEB_TEMPLATES_URL`
-repository secret for CI to build it; without one, the web build deploys alone
-and the step is skipped cleanly. The export uses the **no-threads** web
-template, because threaded builds require `SharedArrayBuffer` and
-cross-origin-isolation headers that Pages cannot send.
+The Godot build is exported by `tools/build-godot.sh` and **committed** at
+`godot/build/web/` (~39 MB, almost all of it the engine's wasm), so deploying it
+needs no engine and no export templates — `tools/build-site.mjs` copies it to
+`_site/godot/`. The export uses the **no-threads** web template, because threaded
+builds require `SharedArrayBuffer` and cross-origin-isolation headers that Pages
+cannot send.
+
+### Same rules, provably
+
+The two implementations are not just similar, they agree to the last crown.
+`tools/parity.sh` boots both on a fixed seed, has each dump a trace of prices,
+stocks, fairness bands, trade outcomes, voyage costs, a full battle and the raw
+RNG stream, and diffs them:
+
+```
+$ tools/parity.sh
+parity: 808 values compared across 9 sections, 0 differences
+```
 
 `npm start` still runs the same source live from the repo root on
 `http://localhost:5173`.

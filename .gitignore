@@ -2,7 +2,7 @@
 node_modules/
 dist/
 _site/
-build/
+/build/
 coverage/
 *.log
 .DS_Store
@@ -16,9 +16,11 @@ tmp/
 .vscode/
 .idea/
 
-# Godot: the editor cache and the exported web build are regenerated, never
-# committed. The wasm payload alone is ~40 MB.
+# Godot: the editor cache is local state.
 godot/.godot/
-godot/build/
-godot/export_credentials.cfg
 godot/.gdignore
+
+# The web export IS committed (godot/build/web/, ~39 MB) so the Godot build
+# ships without CI needing export templates. Anything else in build/ is local.
+godot/build/*
+!godot/build/web/
