@@ -16,6 +16,7 @@ const icons = {
   continue: 'M16 4a12 12 0 1 1-10 5M4 4v7h7M13 10l8 6-8 6z',
   new: 'M4 22h24l-5 6H9zM16 4v18M16 8l9 11H7zM16 4l8 1-8 3',
   back: 'M26 16H6m8-8-8 8 8 8',
+  help: 'M3 16a13 13 0 1 0 26 0 13 13 0 0 0-26 0M12 11q0-4 4-4t4 4q0 3-4 5v3m0 4v1',
   credits: 'M8 4h16v24H8zM11 9h10m-10 5h10m-10 5h5m3 4 2 2 4-4',
 };
 for (const [id, path] of Object.entries(icons)) {

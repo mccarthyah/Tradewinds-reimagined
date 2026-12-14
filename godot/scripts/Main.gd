@@ -198,6 +198,11 @@ func _build_tabs() -> void:
 		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(go.bind(t.id))
 		tab_bar.add_child(b)
+	var help := Ui.button("Help")
+	Ui.decorate_menu(help, "help", true)
+	help.tooltip_text = "Open the Captain’s Guide (H)"
+	help.pressed.connect(show_guide)
+	tab_bar.add_child(help)
 
 
 func go(id: String) -> void:
@@ -444,6 +449,49 @@ func show_races() -> void:
 	show_modal(panel)
 
 
+func show_guide() -> void:
+	if modal_open:
+		return
+	var panel := modal_panel(760)
+	var body := Ui.vbox(12)
+	panel.add_child(body)
+	body.add_child(Ui.heading("The Captain’s Guide", 30))
+	body.add_child(Ui.flow("Start with one cargo and a short passage. Build up your ship as your trade grows.", 18))
+	var lessons := [
+		["chart", "Pick a nearby port", "Open Chart and select a harbour. Check the travel time and the goods it specialises in or wants before setting sail."],
+		["market", "Buy low, sell high", "The Buy price is what you pay; the Sell price is what the market pays you. Look for cheap goods to carry to a port that wants them."],
+		["shipyard", "Keep your ship sailing", "Check hull and crew in the top bar. Repair at the Shipyard and hire officers at the Tavern. You can avoid some fights rather than risk your cargo."],
+		["journal", "Follow the journal", "Your Journal tracks quest objectives and cargo. The Merchant races board shows timed deals; start with your captain’s first quest if you want a clear destination."],
+	]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	body.add_child(grid)
+	for lesson in lessons:
+		var card := Ui.panel()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.x = 340
+		grid.add_child(card)
+		var text := Ui.vbox(6)
+		card.add_child(text)
+		var title := Ui.hbox(8)
+		text.add_child(title)
+		var icon := TextureRect.new()
+		icon.texture = SeaTheme.texture("res://assets/art/menu/%s.svg" % lesson[0])
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.add_child(icon)
+		title.add_child(Ui.display(lesson[1], 20))
+		text.add_child(Ui.flow(lesson[2], 18, SeaTheme.PARCHMENT_DIM))
+	body.add_child(Ui.small("Keyboard: 1–8 switch tabs · H opens this guide in play · Tab and Enter navigate controls."))
+	body.add_child(Ui.small("Your voyage autosaves on this device. Starting a new voyage replaces the old one."))
+	var done := Ui.button("Close guide")
+	Ui.decorate_menu(done, "back", false, true)
+	done.pressed.connect(close_modal)
+	body.add_child(done)
+	show_modal(panel)
+
+
 func show_modal(node: Control) -> void:
 	focus_before_modal = get_viewport().gui_get_focus_owner()
 	for layer in [tab_bar, content, title_layer]:
@@ -513,6 +561,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode
+		if k == KEY_H and not modal_open:
+			show_guide()
+			get_viewport().set_input_as_handled()
+			return
 		if k >= KEY_1 and k <= KEY_8:
 			var idx: int = k - KEY_1
 			if idx < TABS.size() and not modal_open:

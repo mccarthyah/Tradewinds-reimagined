@@ -60,6 +60,11 @@ func _run() -> void:
 func _journey() -> bool:
 	await _open()
 	check(root.gui_get_focus_owner() != null, "captain selection focus")
+	press("How to play")
+	await process_frame
+	check(ui.modal_open, "guide opens before starting a voyage")
+	check_modal_size()
+	press("Close guide")
 	for id in ["continue", "new", "back", "credits", "emblem", "plate-normal", "plate-hover", "plate-pressed", "plate-primary", "plate-primary-hover"]:
 		check(SeaTheme.texture("res://assets/art/menu/%s.svg" % id) != null, "menu artwork loads " + id)
 	for item in Data.SHIPS + Data.CONSORTS + Data.RELICS + Data.UPGRADES + Data.GOODS + Data.PORTS + [{"id":"verge"}, {"id":"raider"}, {"id":"patrol"}]:
@@ -86,6 +91,11 @@ func _journey() -> bool:
 		check(button.icon != null and button.get_theme_stylebox("normal") is StyleBoxTexture,
 			"illustrated navigation button " + button.text)
 		check(button.position.x + button.size.x <= 1244, "navigation button fits " + button.text)
+	press("Help")
+	await process_frame
+	check(ui.modal_open, "guide opens in a voyage")
+	check_modal_size()
+	press("Close guide")
 	for tab in ui.screens:
 		ui.go(tab)
 		await process_frame
