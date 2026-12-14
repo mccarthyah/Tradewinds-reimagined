@@ -9,7 +9,8 @@
     "dev": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "sim": "node tools/sim.mjs",
-    "art": "node tools/chart-preview.mjs"
+    "art": "node tools/chart-preview.mjs",
+    "build": "node tools/build-site.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {

@@ -1,6 +1,7 @@
 # Runtime & tooling
 node_modules/
 dist/
+_site/
 build/
 coverage/
 *.log

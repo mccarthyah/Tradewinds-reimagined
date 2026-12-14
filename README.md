@@ -24,7 +24,20 @@ title screen can continue a saved voyage.
 ```bash
 npm test           # end-to-end-ish UI playthrough tests (happy-dom)
 npm run sim        # economy simulation for balance checks
+npm run build      # writes the static site to _site/ (for GitHub Pages)
 ```
+
+### Live site
+
+The game is published to GitHub Pages by `.github/workflows/pages.yml`:
+https://mccarthyah.github.io/Tradewinds-reimagined/
+
+Pages serves a *project* site from a subpath (`/<repo>/`), so the handful of
+root-absolute URLs in the source (`/art/...`, `/fonts/...`, `/styles/...`) would
+resolve to the wrong place. `tools/build-site.mjs` mirrors the dev server's
+layout into `_site/` and rewrites those URLs to be relative, then sweeps the
+output to prove none are left. The workflow builds and deploys `_site/` on every
+push to `main`.
 
 ## What you do
 
