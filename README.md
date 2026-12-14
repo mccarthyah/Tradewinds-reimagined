@@ -39,6 +39,10 @@ layout into `_site/` and rewrites those URLs to be relative, then sweeps the
 output to prove none are left. The workflow builds and deploys `_site/` on every
 push to `main`.
 
+`npm start` still runs the same source live from the repo root on
+`http://localhost:5173`.
+
+
 ## What you do
 
 - **Trade** twelve commodities across twelve ports in the Coral Verge. Each
