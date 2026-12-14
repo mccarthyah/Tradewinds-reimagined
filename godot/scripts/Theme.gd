@@ -231,6 +231,42 @@ static func cover_top(path: String, height := 168.0) -> Control:
 	return frame
 
 
+## A portrait filling a fixed-width column the full height of its row, cropped
+## from the top. A 2:3 portrait needs height to read as a face; a wide banner
+## crop can only ever show a slice of it, so the card layout gives it a column.
+static func cover_side(path: String, width := 130.0) -> Control:
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.custom_minimum_size = Vector2(width, 0)
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tex := texture(path)
+	if tex == null:
+		return frame
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(pic)
+	var place := func() -> void:
+		var w := frame.size.x
+		var h := frame.size.y
+		if w <= 0.0 or h <= 0.0:
+			return
+		var ar := float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+		var sw := w
+		var sh := w / ar
+		if sh < h:
+			sh = h
+			sw = h * ar
+		# Bias the horizontal crop toward the middle, where the face sits.
+		pic.size = Vector2(sw, sh)
+		pic.position = Vector2((w - sw) * 0.5, 0.0)
+	frame.resized.connect(place)
+	place.call_deferred()
+	return frame
+
+
 ## A full-bleed painterly backdrop with the web build's dark gradient over it,
 ## so headings stay legible on top of a busy image. Rounded like the CSS card.
 static func backdrop(path: String, min_height := 0.0, radius := 16) -> Control:

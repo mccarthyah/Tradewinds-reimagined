@@ -90,12 +90,18 @@ func _captain_row() -> Control:
 		var card := Ui.panel(Color(cap.accent))
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		# Portrait down the left, text down the right. A portrait above the
+		# text only gets a banner-strip of height, which crops to hats.
+		var split := Ui.hbox(0)
+		card.add_child(split)
+		var portrait_path := SeaTheme.ART_PORTRAITS % str(cap.id)
+		if SeaTheme.texture(portrait_path) != null:
+			split.add_child(SeaTheme.cover_side(portrait_path, 132.0))
 		var body := Ui.vbox(8)
-		card.add_child(body)
-		if SeaTheme.texture(SeaTheme.ART_PORTRAITS % str(cap.id)) != null:
-			body.add_child(SeaTheme.cover_top(SeaTheme.ART_PORTRAITS % str(cap.id), 140.0))
-		body.add_child(Ui.label(str(cap.name), 26, SeaTheme.PARCHMENT, SeaTheme.display_font()))
-		body.add_child(Ui.label(str(cap.title), 17, Color(cap.accent)))
+		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.add_child(body)
+		body.add_child(Ui.label(str(cap.name), 24, SeaTheme.PARCHMENT, SeaTheme.display_font()))
+		body.add_child(Ui.label(str(cap.title), 16, Color(cap.accent)))
 		body.add_child(Ui.prose(str(cap.blurb)))
 		var stats := Ui.hbox(10)
 		for key in ["seamanship", "charisma", "nerve", "guile"]:
