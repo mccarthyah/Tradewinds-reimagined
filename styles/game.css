@@ -83,8 +83,8 @@
 
 .hud-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 8px;
@@ -94,7 +94,7 @@
   transition: all var(--fast);
 }
 .icon-btn:hover { color: var(--gold); border-color: var(--line); background: rgba(10, 36, 42, 0.8); }
-.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn svg { width: 21px; height: 21px; }
 .icon-btn.active { color: var(--gold); border-color: rgba(216, 183, 104, 0.5); }
 
 /* ---------- Stage (view container) ---------- */
@@ -126,10 +126,10 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--parchment-dim);
-  padding: 0.46em 0.9em;
+  padding: 0.56em 1em;
   border-radius: 7px;
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;

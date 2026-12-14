@@ -185,7 +185,7 @@ func _build_tabs() -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", SeaTheme.display_font())
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(go.bind(t.id))
 		tab_bar.add_child(b)
 

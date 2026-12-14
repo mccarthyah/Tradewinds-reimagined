@@ -67,7 +67,7 @@
   line-height: 1.6;
 }
 .title-menu { display: flex; flex-direction: column; gap: 12px; margin-top: clamp(24px, 5vh, 48px); width: min(330px, 100%); }
-.title-menu .btn { padding: 0.85em 1.4em; font-size: 0.84rem; }
+.title-menu .btn { padding: 0.9em 1.5em; font-size: 0.98rem; }
 .title-foot {
   position: absolute;
   bottom: 18px;

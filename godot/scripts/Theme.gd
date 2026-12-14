@@ -49,17 +49,17 @@ static func build(root: Window) -> Theme:
 	t.set_stylebox("panel", "Panel", panel)
 
 	# --- Buttons
-	var btn := _box(TEAL_2, PARCHMENT, 1, BRASS.darkened(0.35), 7)
+	var btn := _btn_box(TEAL_2, PARCHMENT, 1, BRASS.darkened(0.35), 7)
 	t.set_stylebox("normal", "Button", btn)
-	t.set_stylebox("hover", "Button", _box(TEAL_2.lightened(0.12), PARCHMENT, 1, BRASS_HI, 7))
-	t.set_stylebox("pressed", "Button", _box(INK_3, PARCHMENT_DIM, 1, BRASS, 7))
-	t.set_stylebox("disabled", "Button", _box(INK_3, MUTED.darkened(0.4), 1, BRASS.darkened(0.7), 7))
+	t.set_stylebox("hover", "Button", _btn_box(TEAL_2.lightened(0.12), PARCHMENT, 1, BRASS_HI, 7))
+	t.set_stylebox("pressed", "Button", _btn_box(INK_3, PARCHMENT_DIM, 1, BRASS, 7))
+	t.set_stylebox("disabled", "Button", _btn_box(INK_3, MUTED.darkened(0.4), 1, BRASS.darkened(0.7), 7))
 	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 1, BRASS_HI, 7))
 	t.set_color("font_color", "Button", PARCHMENT)
 	t.set_color("font_hover_color", "Button", Color("#fff6dd"))
 	t.set_color("font_pressed_color", "Button", BRASS_HI)
 	t.set_color("font_disabled_color", "Button", MUTED.darkened(0.3))
-	t.set_font_size("font_size", "Button", 18)
+	t.set_font_size("font_size", "Button", 20)
 
 	# --- Panels & separators
 	t.set_stylebox("panel", "TabContainer", _box(INK_2, PARCHMENT, 1, BRASS.darkened(0.6), 10))
@@ -107,6 +107,17 @@ static func _font(path: String) -> Font:
 	if ResourceLoader.exists(path):
 		return load(path)
 	return ThemeDB.fallback_font
+
+
+## A stylebox sized for a button: _box's margins are shared with panels, so
+## buttons ask for a bit more room of their own.
+static func _btn_box(bg: Color, border_fill: Color, border_w: int, border_color: Color, radius: int) -> StyleBoxFlat:
+	var s := _box(bg, border_fill, border_w, border_color, radius)
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 11
+	s.content_margin_bottom = 11
+	return s
 
 
 static func _box(bg: Color, border_fill: Color, border_w: int, border_color: Color, radius: int) -> StyleBoxFlat:

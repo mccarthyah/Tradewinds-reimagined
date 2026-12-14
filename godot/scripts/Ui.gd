@@ -46,7 +46,7 @@ static func button(text: String, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", SeaTheme.body_font())
-	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_font_size_override("font_size", 20)
 	if primary:
 		b.add_theme_color_override("font_color", SeaTheme.INK)
 		b.add_theme_color_override("font_hover_color", SeaTheme.INK)
@@ -55,10 +55,10 @@ static func button(text: String, primary := false) -> Button:
 		hot.border_color = SeaTheme.BRASS_HI
 		hot.set_border_width_all(1)
 		hot.set_corner_radius_all(7)
-		hot.content_margin_left = 14
-		hot.content_margin_right = 14
-		hot.content_margin_top = 8
-		hot.content_margin_bottom = 8
+		hot.content_margin_left = 18
+		hot.content_margin_right = 18
+		hot.content_margin_top = 11
+		hot.content_margin_bottom = 11
 		var hover := hot.duplicate() as StyleBoxFlat
 		hover.bg_color = Color("#f2e6c9")
 		b.add_theme_stylebox_override("normal", hot)

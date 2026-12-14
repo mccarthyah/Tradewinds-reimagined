@@ -191,7 +191,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  padding: 0.62em 1.25em;
+  padding: 0.7em 1.3em;
   border-radius: var(--radius-s);
   border: 1px solid rgba(185, 154, 91, 0.55);
   background:
@@ -199,7 +199,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
     linear-gradient(180deg, #15343a, #0d262c);
   color: var(--parchment);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -242,8 +242,8 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 }
 .btn-coral:hover:not(:disabled) { border-color: var(--coral-hi); }
 
-.btn-sm { padding: 0.4em 0.85em; font-size: 0.7rem; }
-.btn-xs { padding: 0.26em 0.6em; font-size: 0.64rem; letter-spacing: 0.1em; }
+.btn-sm { padding: 0.5em 1em; font-size: 0.84rem; }
+.btn-xs { padding: 0.42em 0.85em; font-size: 0.8rem; letter-spacing: 0.1em; }
 .btn-block { width: 100%; }
 
 /* ---------- Panels / cards ---------- */
