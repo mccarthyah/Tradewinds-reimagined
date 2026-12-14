@@ -19,7 +19,7 @@ const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join(''
 const path = (d, fill, stroke = ink, weight = 1.4) =>
   `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${weight}"/>`;
 
-function canvas([x, top, width, count], deck, flag, isMain) {
+function canvas([x, top, width, count], deck, flag, isMain, torn) {
   const y = top + 11;
   const h = deck - y - 4;
   const mast = path(`M${x} ${top}V${deck+4}`, 'none', '#291e19', 3) +
@@ -28,7 +28,7 @@ function canvas([x, top, width, count], deck, flag, isMain) {
   if (!count) {
     // A gaff with a cut-away foot.
     return mast + `<g transform="translate(${x-3} ${y})">
-      ${path(`M0 0L-${width*.7} 18Q-${width*.65} ${h*.58} -${width} ${h-7}L0 ${h}Z`, linen)}
+      ${path(`M0 0L-${width*.7} 18Q-${width*.65} ${h*.58} -${width} ${h-7}L${torn ? `-5 ${h-13} -15 ${h-7} -9 ${h-18} 0 ${h-26}` : `0 ${h}`}Z`, linen)}
       ${path(`M-1 1L-${width*.7} 18Q-${width*.65} ${h*.58} -${width} ${h-7}Q-${width*.48} ${h*.55} -${width*.58} 21Z`, shadow, 'none')}
       ${path(`M-4 12L-${width*.55} 27M-4 ${h-7}L-${width*.77} ${h-12}M-12 9Q-10 30-16 ${h-8}`, 'none', shadow, 1)}
       ${path(`M-4 4L-${width*.65} 20L-${width*.62} 26L-4 10Z`, flag, 'none')}
@@ -39,7 +39,7 @@ function canvas([x, top, width, count], deck, flag, isMain) {
     const height = h / count - 2;
     return `<g transform="translate(${x} ${y + i*h/count})">
       ${path(`M-${w} 0H${w}`, 'none', ink, 3)}
-      ${path(`M-${w-3} 0H${w-3}Q${w+4} ${height/2} ${w} ${height}Q0 ${height-5} -${w} ${height}Q-${w-6} ${height/2} -${w-3} 0Z`, linen)}
+      ${path(`M-${w-3} 0H${w-3}Q${w+4} ${height/2} ${w} ${height}Q0 ${height-5} ${torn ? `5 ${height-2}L2 ${height*.38} -6 ${height*.8} -11 ${height*.56} -${w} ${height}` : `-${w} ${height}`}Q-${w-6} ${height/2} -${w-3} 0Z`, linen)}
       ${path(`M-${w-3} 1Q-${w-6} ${height/2} -${w-1} ${height-1}Q0 ${height-6} ${w-1} ${height-1}Q-${w-5} ${height*.61} -${w-3} 1Z`, shadow, 'none')}
       ${repeat(3, j => path(`M${(j-1)*w*.43} 1q4 ${height/2} 0 ${height-5}`, 'none', '#dfb77c', .8))}
       ${i === 0 ? path(`M-${w-2} 3H${w-3}l1 4H-${w-3}Z`, flag, 'none') : ''}
@@ -48,7 +48,7 @@ function canvas([x, top, width, count], deck, flag, isMain) {
   });
 }
 
-export function vessel(id, width = 220, pennant) {
+export function vessel(id, width = 220, pennant, torn = false) {
   if (!Object.hasOwn(fleet, id)) return '';
   const [stern, bow, depth, livery, masts] = fleet[id];
   const trim = pennant || livery;
@@ -62,7 +62,7 @@ export function vessel(id, width = 220, pennant) {
     ${path(`M${stern} ${deck-5}L${masts.map(([x,y])=> `${x} ${y+6}`).join(' ')}L${bow+21} ${deck-15}L${bow-4} ${deck}`,'none','#e6c387',1)}
     ${path(`M${front+4} ${high+20}L${bow+13} ${deck-14}L${front+8} ${deck-5}Q${front+20} ${deck-24} ${front+4} ${high+20}Z`,linen)}
     ${path(`M${front+14} ${high+35}L${bow+3} ${deck-15}L${front+14} ${deck-8}L${bow-9} ${deck-18}Z`,shadow,'none')}
-    ${masts.map(m=>canvas(m,deck,trim,m[1] === Math.min(...masts.map(a=>a[1])))).join('')}
+    ${masts.map(m=>canvas(m,deck,trim,m[1] === Math.min(...masts.map(a=>a[1])),torn)).join('')}
     ${path(`M${bow-15} ${deck+3}l39-20`,'none',gold,2.4)}
     ${path(`M${stern} ${deck-raised}h28l7 ${raised}H${bow-26}l6-5h25q-8 ${depth} -31 ${depth+5}H${stern+24}Q${stern} 123 ${stern} ${deck-raised}Z`,'#442622',ink,2)}
     ${path(`M${stern+1} ${deck-raised}h27l7 ${raised}H${bow-26}l6-5h24l-5 8Q118 ${deck+12} ${stern+3} ${deck+3}Z`,trim,ink,1)}

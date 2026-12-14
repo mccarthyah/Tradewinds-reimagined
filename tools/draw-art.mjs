@@ -20,3 +20,7 @@ for (const g of GOODS) bake(g.id, goodIcon(g.glyph, { size: 96 }));
 for (const ship of [...SHIPS, ...CONSORTS]) bake(ship.id, vessel(ship.id, 480));
 bake('raider', vessel('brig', 480, '#ed6546'));
 bake('patrol', vessel('frigate', 480, '#ffc549'));
+
+for (const ship of SHIPS) bake(ship.id+'-torn', vessel(ship.id, 480, undefined, true));
+bake('raider-torn', vessel('brig', 480, '#ed6546', true));
+bake('patrol-torn', vessel('frigate', 480, '#ffc549', true));

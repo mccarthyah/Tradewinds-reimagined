@@ -395,18 +395,21 @@ func show_races() -> void:
 	var scroll := Ui.scroll(list)
 	scroll.custom_minimum_size.y = 480
 	body.add_child(scroll)
-	for q in Exchange.races(state):
+	var races := Exchange.races(state)
+	for i in races.size():
+		var q: Dictionary = races[i]
+		var art_id: String = Exchange.ROUTES[i].art
 		list.add_child(Ui.line())
 		var rival := Ui.hbox(10)
 		list.add_child(rival)
 		var portrait := TextureRect.new()
-		portrait.texture = SeaTheme.texture("res://assets/art/rivals/%s.jpg" % q.art)
+		portrait.texture = SeaTheme.texture("res://assets/art/rivals/%s.jpg" % art_id)
 		portrait.custom_minimum_size = Vector2(62, 62)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rival.add_child(portrait)
-		var pennant := SeaTheme.texture("res://assets/art/rivals/%s.svg" % q.art)
+		var pennant := SeaTheme.texture("res://assets/art/rivals/%s.svg" % art_id)
 		var title := Ui.display("%s  ·  %s     /     %d won, %d missed" % [q.name, q.ship, q.wins, q.losses], 21)
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		rival.add_child(title)
@@ -624,7 +627,9 @@ func _show_voyage_card(hazard: String, lines: Array) -> void:
 	for escort in state.fleet_ships():
 		formation.add_child(Ui.illustration(escort.id, 100, 60))
 	formation.add_child(Ui.illustration(state.ship.id, 190, 114))
-	body.add_child(formation)
+	var vignette := preload("res://scripts/PassageArt.gd").new(hazard)
+	vignette.add_child(formation)
+	body.add_child(vignette)
 	for line in lines:
 		body.add_child(Ui.prose(str(line)))
 	if lines.is_empty():
@@ -756,6 +761,10 @@ func _show_result(result: Dictionary) -> void:
 	panel.add_child(body)
 	var titles := {"victory": "Victory", "surrender": "Colours struck", "drawn": "Disengaged", "defeat": "Defeat"}
 	body.add_child(Ui.heading(titles[result.key]))
+	if result.key == "drawn":
+		var view := preload("res://scripts/SeaView.gd").new("", state.day, str(result.get("kind", "pirate")), state.ship.id)
+		view.retreating = true
+		body.add_child(view)
 	for line in result.lines:
 		body.add_child(Ui.prose(line))
 	var away := Ui.button("Secure the ship", true)
@@ -778,6 +787,7 @@ func _show_battle(b: Dictionary, on_end: Callable) -> void:
 		"patrol cutter" if b.kind == "crown" else "raider", str(b.wind)], 19, SeaTheme.BRASS)
 	body.add_child(sub)
 	var view := preload("res://scripts/SeaView.gd").new("", state.day, b.kind, state.ship.id)
+	view.update_damage(b)
 	body.add_child(view)
 
 	var bars := HBoxContainer.new()
@@ -816,6 +826,7 @@ func _show_battle(b: Dictionary, on_end: Callable) -> void:
 			var before := Vector2i(b.player.hull, b.enemy.hull)
 			var shot: bool = a[0] == "broadside" and not b.player.reload
 			var res := Actions.battle_action(state, a[0])
+			view.update_damage(b)
 			view.impact(int(b.player.hull) - before.x, int(b.enemy.hull) - before.y, shot)
 			for line in res.events:
 				_push_log(logbox, str(line))
@@ -828,7 +839,7 @@ func _show_battle(b: Dictionary, on_end: Callable) -> void:
 			if state.pending_voyage != null:
 				if res.done:
 					state.pending_voyage.phase = "result"
-					state.pending_voyage.result = {"key": b.result, "lines": res.events}
+					state.pending_voyage.result = {"key": b.result, "kind": b.kind, "lines": res.events}
 				_autosave()
 			if res.done and state.pending_voyage != null:
 				close_modal()

@@ -11,6 +11,10 @@ var battle := false
 var landmark: Texture2D
 var flagship: Texture2D
 var opponent: Texture2D
+var torn_flagship: Texture2D
+var torn_opponent: Texture2D
+var damage := Vector2.ZERO
+var retreating := false
 var accent := Color("ffcb5a")
 var sky := Color("215970")
 var haze := Color("ffc28a")
@@ -32,6 +36,8 @@ func _init(location: String, day: int, faction: String, hull := "sloop") -> void
 	if battle:
 		var rival := "patrol" if faction == "crown" else "raider"
 		opponent = SeaTheme.texture("res://assets/art/illustrations/%s.svg" % rival)
+		torn_flagship = SeaTheme.texture("res://assets/art/illustrations/%s-torn.svg" % hull)
+		torn_opponent = SeaTheme.texture("res://assets/art/illustrations/%s-torn.svg" % rival)
 	custom_minimum_size.y = 176 if battle else 190
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -57,6 +63,13 @@ func _init(location: String, day: int, faction: String, hull := "sloop") -> void
 			buildings.append(Vector3(i * 33 if i < 12 else 572 + i * 20, rng.randf_range(14, 46), rng.randf()))
 	for i in 95:
 		glints.append(Vector3(rng.randf_range(0, 1220), 133 + i * 19 % 58, rng.randf_range(5, 42)))
+
+
+func update_damage(combat: Dictionary) -> void:
+	var player: Dictionary = combat.player
+	var enemy: Dictionary = combat.enemy
+	damage = Vector2(1.0 - float(player.hull) / maxf(1, player.max_hull),
+		1.0 - float(enemy.hull) / maxf(1, enemy.max_hull))
 
 
 func impact(player: int, enemy: int, shot: bool) -> void:
@@ -141,14 +154,22 @@ func _ship(pos: Vector2, basis: Vector2, flipped: bool) -> void:
 	var wave := elapsed * 1.7 + (2.0 if flipped else 0.0)
 	var image := opponent if flipped else flagship
 	var span := minf(size.x * 0.36, size.y * 1.45) if battle else minf(size.x * 0.24, size.y * 1.08)
-	var zoom := Vector2(-1 if flipped else 1, 1) * span / 240.0
-	draw_set_transform((pos + Vector2(0, 3 * sin(wave))) * basis, 0.035 * cos(wave), zoom)
+	var wear := damage.y if flipped else damage.x
+	if wear >= 0.6:
+		var damaged := torn_opponent if flipped else torn_flagship
+		if damaged != null:
+			image = damaged
+	var face_left := flipped != retreating
+	var zoom := Vector2(-1 if face_left else 1, 1) * span / 240.0
+	draw_set_transform((pos + Vector2(0, 3 * sin(wave))) * basis, 0.035 * cos(wave) + wear * (0.15 if face_left else -0.15), zoom)
 	draw_texture_rect(image, Rect2(-120, -134, 240, 144), false)
 
 
 func _duel(basis: Vector2) -> void:
 	for i in 2:
-		var x := 250 + 700 * i
+		var x := 250.0 + 700.0 * i
+		if retreating:
+			x += minf(elapsed * 65.0, 460.0) * (-1 if i == 0 else 1)
 		var age := effect_age - (0.36 if i and firing else 0.0)
 		var hit := age >= 0 and age < 0.38 and deltas[i] < 0
 		var shake := sin(age * 55) * 7 if hit else 0.0

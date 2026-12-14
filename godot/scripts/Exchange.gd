@@ -36,7 +36,7 @@ static func races(st: GameState) -> Array:
 		var dest: Array = route.legs[(leg + 1) % route.legs.size()]
 		var roll := 0 if leg == 0 else Rng.hash_string("%s|race|%d|%d" % [st.seed_str, i, leg])
 		var q := r.duplicate()
-		q.merge({"art": route.art, "name": route.name, "ship": route.ship, "goal": route.goal, "prize": route.prize,
+		q.merge({"name": route.name, "ship": route.ship, "goal": route.goal, "prize": route.prize,
 			"from": origin[0], "to": dest[0], "good": origin[1], "headline": origin[2],
 			"due": int(r.start) + int(route.days) + roll % 3,
 			"discount": 15 + roll % 6, "premium": 35 + roll % 11})

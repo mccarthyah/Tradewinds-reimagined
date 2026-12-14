@@ -64,6 +64,9 @@ func _journey() -> bool:
 	for role in Data.CREW_ROLES:
 		check(SeaTheme.texture("res://assets/art/officers/%s.jpg" % role.id) != null,
 			"officer portrait loads for " + role.name)
+	for ship in Data.SHIPS + [{"id": "raider"}, {"id": "patrol"}]:
+		check(SeaTheme.texture("res://assets/art/illustrations/%s-torn.svg" % ship.id) != null,
+			"torn sails load for " + ship.id)
 	ui.start_game("mara")
 	await process_frame
 	for tab in ui.screens:
