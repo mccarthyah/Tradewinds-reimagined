@@ -38,6 +38,15 @@ func check_modal_size() -> void:
 	var rect := panel.get_global_rect()
 	check(rect.size.x <= 1280 and rect.size.y <= 800, "modal fits the game at 1280 by 800 " + str(rect))
 
+func has_art(parent: Node, path: String) -> bool:
+	var tex := SeaTheme.texture(path)
+	if tex == null:
+		return false
+	for image in parent.find_children("*", "TextureRect", true, false):
+		if image.is_visible_in_tree() and image.texture == tex:
+			return true
+	return false
+
 func _run() -> void:
 	var finished = await _journey()
 	GameState.clear_save(slot)
@@ -75,6 +84,8 @@ func _journey() -> bool:
 		ui.go(tab)
 		await process_frame
 		check(root.gui_get_focus_owner() != null, "focus " + tab)
+		if tab == "market":
+			check(has_art(ui.screens.market, "res://assets/art/market-waterfront.jpg"), "waterfront banner appears in market")
 		if tab == "journal":
 			var readable := false
 			for label in ui.screens.journal.find_children("*", "Label", true, false):
@@ -146,6 +157,15 @@ func _journey() -> bool:
 	press("Confirm")
 	await _reload()
 	check(ui.state.ending.key == "baron", "banked fortune counts for retirement")
+	check_modal_size()
+	check(has_art(ui.modal_layer, "res://assets/art/endings/baron.jpg"), "baron scene appears after reload")
+	for ending_key in ["retired", "legend"]:
+		ui.close_modal()
+		ui.state.ending.key = ending_key
+		ui._show_ending()
+		await process_frame
+		check_modal_size()
+		check(has_art(ui.modal_layer, "res://assets/art/endings/%s.jpg" % ending_key), "closing scene appears for " + ending_key)
 	press("Keep sailing")
 	check(ui.state.ending == null and ui.tab == "chart", "resume retirement")
 	return true

@@ -318,7 +318,13 @@ func _show_ending() -> void:
 		"baron": "You own the finest house above the harbour. The first ship you bought still has pride of place on the mantel.",
 		"retired": "The ledger balances at last. On windy mornings you still catch yourself checking the tide."
 	}
-	body.add_child(Ui.prose(tales[state.ending.key]))
+	var ending_key: String = str(state.ending.key)
+	if not tales.has(ending_key):
+		ending_key = "retired"
+	var scene := Ui.art_strip("res://assets/art/endings/%s.jpg" % ending_key, 300.0)
+	if scene != null:
+		body.add_child(scene)
+	body.add_child(Ui.prose(tales[ending_key]))
 	body.add_child(Ui.display("%s · %s" % [state.captain.name, Ui.money(state.ending.worth)], 24))
 	body.add_child(Ui.small("Day %d · %d battles won · %d errands completed" % [state.day, state.stats.battles_won, state.stats.quests]))
 	var resume := Ui.button("Keep sailing", true)

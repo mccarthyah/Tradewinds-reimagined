@@ -4,7 +4,7 @@ The title painting, office interiors and captain portraits establish a strong st
 
 ## What still needs art
 
-These are suggested additions to the game. The existing screens load without these illustrations.
+The Godot edition covers all seven priorities from the original review. The table tracks the illustrations not yet wired into the separate JavaScript edition.
 
 | Priority | Screen | Missing artwork | Suggested first pass |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ These are suggested additions to the game. The existing screens load without the
 | 4 | Passage and battle (browser edition) | Weather and damage states | Godot now depicts calm, fog, squalls, shoals and flotsam, plus torn sails and retreat on disengagement. |
 | 5 | Tavern, journal and shipyard (browser edition) | Six relic icons and six upgrade icons | Godot displays all twelve miniatures and reuses owned-item icons in the journal. |
 | 6 | Factions and contracts (browser edition) | Three heraldic seals | Godot uses distinct seals in harbours and faction standings, and repeats the issuer’s seal on offers, accepted contracts, and Crown papers. |
-| 7 | Market and retirement | A dedicated waterfront market painting and three closing scenes | Show the trading stalls in a short banner. Commission separate scenes for a quiet retirement, a merchant fortune and a legendary voyage. |
+| 7 | Market and retirement (browser edition) | A waterfront market painting and three closing scenes | Godot shows a short waterfront banner and a different painting for each retirement tier. |
 
 ## What is covered
 
@@ -26,6 +26,6 @@ These are suggested additions to the game. The existing screens load without the
 
 ## Maintaining the artwork
 
-The web edition draws the original vectors from `src/art/atlas.js`, `landmarks.js`, `fleet.js` `cargo.js`, `fittings.js` and `seals.js`. After editing them, run `node tools/draw-art.mjs` to refresh the SVG textures in `godot/assets/art/illustrations/`. Import the Godot project before testing or exporting.
+The web edition draws the original vectors from `src/art/atlas.js`, `landmarks.js`, `fleet.js`, `cargo.js`, `fittings.js` and `seals.js`. After editing them, run `node tools/draw-art.mjs` to refresh the SVG textures in `godot/assets/art/illustrations/`. Import the Godot project before testing or exporting.
 
 Run `node --test tests/regression.test.mjs` to check the generated copies against the source vectors. The Godot journey test checks that all illustrations load and that the first journal objective has enough width to wrap.

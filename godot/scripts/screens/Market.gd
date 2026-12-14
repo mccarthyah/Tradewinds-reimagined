@@ -36,6 +36,10 @@ func refresh() -> void:
 		tog.pressed.connect(func(): show_contraband = not show_contraband; refresh())
 		head.add_child(tog)
 
+	var banner := Ui.art_strip("res://assets/art/market-waterfront.jpg", 104.0)
+	if banner != null:
+		outer.add_child(banner)
+
 	# Match the row cards’ inner margin.
 	var header := Ui.hbox(12)
 	var inset := Control.new()

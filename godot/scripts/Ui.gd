@@ -94,6 +94,24 @@ static func illustration(id: String, width: float, height: float) -> TextureRect
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pic
 
+## Decorative art that crops to its frame without setting the parent's width.
+static func art_strip(path: String, height: float) -> Control:
+	var tex := SeaTheme.texture(path)
+	if tex == null:
+		return null
+	var frame := Control.new()
+	frame.custom_minimum_size.y = height
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var image := TextureRect.new()
+	image.texture = tex
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(image)
+	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return frame
+
 ## Show the issuer, not every faction affected by a contract's reward.
 static func contract_seal(kind: String, extent := 32.0) -> TextureRect:
 	match kind:
