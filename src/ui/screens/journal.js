@@ -27,7 +27,7 @@ export function renderJournal(root, G) {
       </div>
       <div class="port-columns">
         <div class="panel" style="display:flex;flex-direction:column;min-height:0">
-          <div class="card-head"><h3>Log</h3><span class="chip dim">${(s.log || []).length} entries</span></div>
+          <div class="card-head"><h3>Log</h3><span class="chip dim">${(s.log || []).length} ${(s.log || []).length === 1 ? 'entry' : 'entries'}</span></div>
           <div class="card-body scroll-y">
             <div class="journal-list">
               ${(s.log || []).length ? (s.log || []).slice(0, 80).map((e) => `

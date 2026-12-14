@@ -47,13 +47,16 @@ export function renderMarket(root, G) {
       </div>
 
       <div class="screen-scroll">
-        <div class="panel" style="overflow:hidden">
+        <div class="market-cards" aria-label="Commodities (compact)">
+          ${visible.map((r) => marketCard(s, r)).join('')}
+        </div>
+        <div class="panel market-scroll" style="overflow:hidden">
           <div class="market-note">
             <span><b>Buys at</b> — what the market charges you.</span>
             <span><b>Sells at</b> — what it pays you.</span>
             <span><b>vs. usual</b> — today’s price against the commodity’s usual price across the Verge.</span>
           </div>
-          <table class="market-table">
+          <table class="market-table wide">
             <thead>
               <tr>
                 <th>Commodity</th>
@@ -87,6 +90,33 @@ const VERDICTS = {
   dear: 'Dear',
   ruinous: 'Ruinous',
 };
+
+function marketCard(s, r) {
+  const held = s.cargo[r.good.id] || 0;
+  const canBuy = r.stock > 0 && s.money >= r.buy && cargoFree(s) > 0;
+  const band = fairBand(s, s.port, r.good.id);
+  const f = fairness(s, s.port, r.good.id);
+  const cls = band === 'bargain' || band === 'cheap' ? 'down' : band === 'dear' || band === 'ruinous' ? 'up' : 'flat';
+  const label = VERDICTS[band];
+  return `<article class="market-card">
+    <header>
+      <span class="glyph">${goodIcon(r.good.glyph, { size: 16 })}</span>
+      <div class="name">${escapeHtml(r.good.name)}${r.illegal ? ' <span class="tag" style="color:var(--coral-hi)">!</span>' : ''}</div>
+      ${held ? `<span class="chip">${held} aboard</span>` : ''}
+    </header>
+    <div class="prices">
+      <span>Buy <b class="price-buy">${formatMoney(r.buy)}</b></span>
+      <span>Sell <b class="price-sell">${formatMoney(r.sell)}</b></span>
+      <span class="trend ${cls}">${label}</span>
+    </div>
+    <div class="actions">
+      <button class="btn btn-xs" data-action="buy" data-good="${r.good.id}" ${canBuy ? '' : 'disabled'}>Buy</button>
+      <button class="btn btn-xs" data-action="buy-max" data-good="${r.good.id}" ${canBuy ? '' : 'disabled'}>Max</button>
+      <button class="btn btn-xs btn-ghost" data-action="sell" data-good="${r.good.id}" ${held ? '' : 'disabled'}>Sell</button>
+      <button class="btn btn-xs btn-ghost" data-action="sell-max" data-good="${r.good.id}" ${held ? '' : 'disabled'}>All</button>
+    </div>
+  </article>`;
+}
 
 function marketRow(s, r) {
   const held = s.cargo[r.good.id] || 0;

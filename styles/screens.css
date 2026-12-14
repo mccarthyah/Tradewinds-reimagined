@@ -326,7 +326,44 @@
   body { font-size: 15.5px; }
   .stat.meter-stat { display: none; }
   .stat-label { font-size: 0.52rem; }
-  .nav-tabs { overflow-x: auto; }
-  .chart-selected { display: none; }
+  .nav-tabs { flex: 1 1 100%; width: 100%; overflow-x: visible; }
+  .stage { padding: 10px; }
+  .stage-inner { overflow-y: auto; }
+  .chart-wrap { flex: none; aspect-ratio: 1 / 1.05; min-height: 0; }
+  .chart-selected .modal-foot { position: sticky; bottom: 0; background: #0a232a; padding-top: 10px; }
+  .office-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .market-table .good-tag { display: none; }
+  .market-table td { padding: 8px 6px; }
+  .market-table thead th { padding: 8px 6px; }
+  .market-table .good-cell .glyph { display: none; }
+  .market-table .actions { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .market-cards { display: block; }
+  .panel.market-scroll { display: none; }
+  .battle-sea { padding: 16px 3%; }
+  .battle-sea .ship-group .silhouette svg { width: 120px !important; height: auto; }
+  .screen-head .screen-actions { width: 100%; }
+  .office-layout { display: flex; flex-direction: column; }
+  .port-columns { display: flex; flex-direction: column; overflow: visible; }
+  .port-columns > .panel { min-height: 240px; }
+  .modal { border-radius: 14px; }
+  .modal-head { padding-top: 20px; }
+.chart-selected {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: 10px;
+    width: auto;
+    max-height: 62%;
+    overflow-y: auto;
+  }
+  .chart-overlay {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    max-width: none;
+  }
+  .chart-overlay .chart-card { display: none; }
+  .chart-legend { display: none; }
+  .compass-deco { display: none; }
   .modal-head, .modal-body { padding-left: 18px; padding-right: 18px; }
 }

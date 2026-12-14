@@ -84,6 +84,17 @@ export function newGame(captainId) {
   }
   // Starting quests (one per captain, tying their origin into play).
   state.quests.push(starterQuest(captain.id));
+  const openings = {
+    mara: 'Signed the articles at Gullhaven. The Quiet Ledger is mine, and so is the debt.',
+    idris: 'Cast off from Gullhaven before the Guild could change its mind about the sloop.',
+    seraphine: 'Slipped Gullhaven at first light. Nobody at the Admiralty expects this hull to float.',
+  };
+  state.log.unshift({
+    day: 1,
+    text: openings[captain.id] || openings.mara,
+    kind: 'travel',
+    id: 'opening',
+  });
   return state;
 }
 

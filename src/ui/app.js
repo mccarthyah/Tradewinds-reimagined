@@ -220,6 +220,15 @@ export function triggerButtons(scope = modalRoot) {
       if (fn) fn(btn.dataset, btn);
       else console.warn('Unknown action', btn.dataset.action);
     });
+    if (btn.getAttribute('role') === 'button' && !btn.dataset.keybound) {
+      btn.dataset.keybound = '1';
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        }
+      });
+    }
   });
 }
 
@@ -345,6 +354,7 @@ export function navTabs(active) {
     ['tavern', 'Tavern', 'tankard'],
     ['palace', 'Palace', 'crown'],
     ['career', 'Ledger', 'book'],
+    ['journal', 'Log', 'scroll'],
   ];
   return `<nav class="nav-tabs" aria-label="Main navigation">
     ${tabs

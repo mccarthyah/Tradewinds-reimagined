@@ -35,10 +35,6 @@ export function resolveEventChoice(state, event, choice) {
 
   if (choice.effects) applyEffects(state, choice.effects);
   if (choice.outcome) result.text = choice.outcome;
-  if (choice.acceptQuest) {
-    // The royal despatch chain
-    import('./quests-helpers.js').catch(() => {});
-  }
   clampAll(state);
   return result;
 }

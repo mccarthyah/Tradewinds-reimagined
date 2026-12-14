@@ -19,6 +19,7 @@ export function renderChart(root, G) {
   const port = PORTS_BY_ID[s.port];
   const trades = bestTrades(s, s.port, 2);
 
+  const portrait = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 720px)').matches;
   root.innerHTML = `
   ${hud(s, 'chart')}
   <div class="stage">
@@ -35,7 +36,7 @@ export function renderChart(root, G) {
       </div>
 
       <div class="chart-wrap">
-        ${chartSvg(PORTS, { discovered: s.discovered || [], current: s.port })}
+        ${chartSvg(PORTS, { discovered: s.discovered || [], current: s.port, portrait })}
         <div class="chart-overlay">
           <div class="chart-card panel">
             <h3>Navigator’s Notes</h3>
@@ -90,6 +91,12 @@ function bindChart() {
   svg.querySelectorAll('.port-mark').forEach((g) => {
     const parent = g.parentElement;
   });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => {
+    if (G.screen === 'chart') refresh();
+  }, { passive: true });
 }
 
 defineActions({

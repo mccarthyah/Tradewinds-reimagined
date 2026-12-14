@@ -76,7 +76,7 @@ for (let r = 0; r < runs; r++) {
 }
 
 for (const r of results) {
-  console.log(`seed ${r.seed}: ${r.start} → ${r.end} cr (+${r.net}) in ${r.days} days / ${r.voyages} voyages`);
+  console.log(`seed ${r.seed}: ${r.start} → ${r.end} cr (+${r.net}) in ${r.days} days / ${r.voyage} voyages`);
 }
 const avg = results.reduce((a, r) => a + r.end, 0) / results.length;
 console.log(`average ending purse: ${Math.round(avg)} crowns`);

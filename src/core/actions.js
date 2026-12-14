@@ -875,13 +875,6 @@ export function restAtPort(state) {
   return { ok: true, days };
 }
 
-export function checkEnding(state) {
-  const rank = require('../core/state.js');
-  // Triggered by the UI when the Free Captains crown you.
-  if (state.ending) return state.ending;
-  return null;
-}
-
 export function determineEnding(state) {
   const worth = state.money + (state.bank || 0);
   if (worth >= 500000) return { key: 'legend', title: 'The Pirate Queen of the Verge' };

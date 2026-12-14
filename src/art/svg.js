@@ -67,7 +67,14 @@ export function chartSvg(ports, {
   height = 620,
   discovered = [],
   current = null,
+  portrait = false,
 } = {}) {
+  const styles = portrait ? `
+    <style>
+      .port-label { font-size: 35px; letter-spacing: 2px; }
+      .port-sub { font-size: 22px; }
+      .chart-caption { font-size: 19px; letter-spacing: 4px; }
+    </style>` : '';
   const at = (p) => [p.x * width, p.y * height];
   const byId = Object.fromEntries(ports.map((p) => [p.id, p]));
   const lanes = [];
@@ -117,6 +124,7 @@ export function chartSvg(ports, {
     .join('');
 
   return `<svg viewBox="0 0 ${width} ${height}" class="chart-svg" preserveAspectRatio="xMidYMid meet" aria-label="Chart of the Coral Verge">
+    ${styles}
     <defs>
       <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#123a40"/>

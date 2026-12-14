@@ -111,12 +111,15 @@
 /* ---------- Nav tabs ---------- */
 .nav-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
   border-radius: 10px;
   background: rgba(3, 14, 17, 0.55);
   border: 1px solid var(--line-soft);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 .nav-tab {
   appearance: none;
@@ -639,3 +642,21 @@
 }
 .market-watch b { color: var(--coral-hi); font-weight: 600; }
 .market-watch svg { width: 18px; height: 18px; flex: none; color: var(--coral-hi); }
+
+/* compact market cards, shown only on narrow screens */
+.market-cards { display: none; }
+.market-card {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(23, 62, 68, 0.35), rgba(6, 22, 27, 0.5));
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.market-card header { display: flex; align-items: center; gap: 8px; }
+.market-card .glyph { color: var(--gold); display: flex; }
+.market-card .name { font-family: var(--font-display); font-size: 0.82rem; letter-spacing: 0.05em; flex: 1; }
+.market-card .prices { display: flex; gap: 14px; align-items: baseline; margin: 6px 0 8px; font-size: 0.82rem; color: var(--muted); }
+.market-card .prices b { font-family: var(--font-display); font-weight: 600; }
+.market-card .trend { font-size: 0.74rem; }
+.market-card .actions { display: flex; gap: 6px; }
+.market-card .actions .btn { flex: 1; }

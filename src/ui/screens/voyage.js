@@ -36,7 +36,7 @@ export function renderVoyage(root, G) {
           ${Array.from({ length: Math.min(12, voyage.days) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}
         </div>
         <div class="prose" style="max-width:540px;margin:14px auto 0">
-          <p>${voyage.days} day${voyage.days > 1 ? 's' : ''} under sail, ${formatMoney(voyage.foodCost)} crowns in victuals and berthing.</p>
+          <p>${voyage.days} day${voyage.days > 1 ? 's' : ''} under sail, ${formatMoney(voyage.foodCost)} crowns in victuals, berthing and the crew's keep.</p>
           ${hazardLog.map((l) => `<p class="muted">${escapeHtml(l)}</p>`).join('')}
         </div>
         <div class="modal-foot" style="justify-content:center">
