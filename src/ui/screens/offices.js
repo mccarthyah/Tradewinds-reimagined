@@ -1,14 +1,15 @@
 // Shipyard, Bank, Tavern, Palace/Guildhall, and the Ledger (career summary).
 import { PORTS_BY_ID } from '../../data/ports.js';
-import { SHIPS, SHIPS_BY_ID, NAVAL_UPGRADES } from '../../data/ships.js';
+import { SHIPS, SHIPS_BY_ID, NAVAL_UPGRADES, CONSORTS, CONSORTS_BY_ID, MAX_CONSORTS } from '../../data/ships.js';
 import { CREW_ROLES, RELICS, RUMOUR_PRICE } from '../../data/crew.js';
 import { OFFICES } from '../../data/ports.js';
 import { go, hud, navTabs, ticker, save, refresh, toast, modal, closeModal, G } from '../app.js';
 import { defineActions } from '../registry.js';
 import { escapeHtml, formatMoney, formatDate, clamp, pct } from '../../core/util.js';
-import { cargoUsed, netWorth, rankOf, shipDef, captainStats, factionLabel, upkeepPerDay } from '../../core/state.js';
+import { cargoUsed, cargoFree, capacityOf, netWorth, rankOf, shipDef, captainStats, factionLabel, upkeepPerDay, fleetShips, convoyDrag, fleetConsortDefs } from '../../core/state.js';
 import {
   buyShip, buyUpgrade, hireCrew, repairShip, bankDeposit, bankWithdraw, takeLoan, repayLoan,
+  commissionConsort, dismissConsort, repairConsort,
   buyRumour, hireOfficer, offerRelic, buyRelic, buyLetterOfPassage, requestPardon, acceptCourtOffer,
   determineEnding, questTick,
 } from '../../core/actions.js';
@@ -65,7 +66,7 @@ export function renderShipyard(root, G) {
               <div><span class="muted">Hull</span><br><b>${Math.round(s.ship.hull)} / ${s.ship.maxHull}</b></div>
               <div><span class="muted">Guns</span><br><b>${s.ship.guns}</b></div>
               <div><span class="muted">Crew</span><br><b>${s.ship.crew} / ${s.ship.maxCrew}</b></div>
-              <div><span class="muted">Hold</span><br><b>${s.capacity} crates</b></div>
+              <div><span class="muted">Hold</span><br><b>${s.capacity}${fleetShips(s).length ? ` (+${capacityOf(s) - s.capacity})` : ''} crates</b></div>
               <div><span class="muted">Speed</span><br><b>${current.speed} kn</b></div>
               <div><span class="muted">Upkeep</span><br><b>${upkeepPerDay(s)} cr/day</b></div>
             </div>
@@ -90,6 +91,7 @@ export function renderShipyard(root, G) {
               }).join('')}
             </div>
           </div>
+          ${consortsPanel(s)}
         </div>
         <div class="panel" style="display:flex;flex-direction:column;min-height:0">
           <div class="card-head"><h3>Hulls for Sale</h3><span class="chip gold">${formatMoney(s.money)} cr</span></div>
@@ -147,6 +149,26 @@ export function renderShipyard(root, G) {
       toast(res.ok ? res.msg : res.msg, res.ok ? 'good' : 'bad');
       if (res.ok) { sfx.coin(); save(true); refresh(); }
     },
+    'buy-consort': (d) => {
+      const res = commissionConsort(G.state, d.id);
+      toast(res.msg, res.ok ? 'good' : 'bad');
+      if (res.ok) { sfx.coin(); save(true); }
+      refresh();
+    },
+    'dismiss-consort': (d) => {
+      const i = Number(d.i);
+      confirmModal('Sell On the Consort', 'Sell this consort on at the yard? You lose her hold and her guns.', () => {
+        const res = dismissConsort(G.state, i);
+        toast(res.msg, res.ok ? 'good' : 'bad');
+        if (res.ok) { save(true); }
+        refresh();
+      });
+    },
+    'repair-consort': (d) => {
+      const res = repairConsort(G.state, Number(d.i));
+      toast(res.msg, res.ok ? 'good' : 'bad');
+      if (res.ok) { save(true); refresh(); }
+    },
     'rename-ship': () => {
       const name = prompt('What will she be called?', G.state.ship.name);
       if (name && name.trim()) {
@@ -156,6 +178,54 @@ export function renderShipyard(root, G) {
       }
     },
   });
+}
+
+function consortsPanel(s) {
+  const fleet = fleetShips(s);
+  const drag = Math.round(convoyDrag(s) * 100);
+  const upkeep = fleetConsortDefs(s).reduce((n, c) => n + c.upkeep, 0);
+  const rows = fleet.length
+    ? fleet.map((f, i) => {
+        const def = CONSORTS_BY_ID[f.id];
+        const pct = Math.max(0, Math.min(1, f.hull / f.maxHull));
+        const missing = f.maxHull - f.hull;
+        const repairCost = Math.round(missing * 3);
+        return `<div class="consort-card">
+          <div class="consort-top">
+            <div>
+              <div class="consort-name">${escapeHtml(f.name || def.name)}</div>
+              <div class="tiny muted">${escapeHtml(def.klass)} · ${def.guns} guns · +${def.hold} hold · ${def.upkeep} cr/day</div>
+            </div>
+            <span class="chip ${pct < 0.5 ? 'bad' : pct < 1 ? 'dim' : 'good'}">${Math.round(f.hull)} / ${f.maxHull}</span>
+          </div>
+          <div class="meter hull" style="margin:8px 0"><i style="width:${pct * 100}%"></i></div>
+          <div class="row wrap" style="gap:6px">
+            <button class="btn btn-xs" data-action="repair-consort" data-i="${i}" ${missing <= 0 ? 'disabled' : ''}>Refit (${formatMoney(repairCost)} cr)</button>
+            <button class="btn btn-xs btn-ghost" data-action="dismiss-consort" data-i="${i}">Sell On</button>
+          </div>
+        </div>`;
+      }).join('')
+    : `<p class="prose small" style="margin-bottom:10px">No consorts in company. A second hull adds hold and guns — and drag, and a wage bill.</p>`;
+
+  return `<div class="panel panel-pad">
+    <div class="between" style="margin-bottom:10px">
+      <h3>Consorts in Company</h3>
+      <span class="chip dim">${fleet.length} / ${MAX_CONSORTS}</span>
+    </div>
+    ${fleet.length ? `<div class="tiny muted" style="margin-bottom:10px">Convoy drag −${drag}% speed · upkeep ${upkeep} cr/day</div>` : ''}
+    ${rows}
+    ${fleet.length < MAX_CONSORTS ? `
+    <div class="consort-shop">
+      ${CONSORTS.map((c) => `
+        <div class="consort-option">
+          <div>
+            <div class="consort-name">${escapeHtml(c.name)}</div>
+            <div class="tiny muted">${c.guns} guns · +${c.hold} hold · ${c.upkeep} cr/day · −${Math.round(c.drag * 100)}% speed</div>
+          </div>
+          <button class="btn btn-xs" data-action="buy-consort" data-id="${c.id}" ${s.money < c.price ? 'disabled' : ''}>${formatMoney(c.price)}</button>
+        </div>`).join('')}
+    </div>` : `<div class="tiny muted" style="margin-top:8px">Your convoy is at full strength.</div>`}
+  </div>`;
 }
 
 function tradeInValue(s) {

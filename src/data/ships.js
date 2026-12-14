@@ -97,3 +97,48 @@ export const NAVAL_UPGRADES = [
 ];
 
 export const UPGRADES_BY_ID = Object.fromEntries(NAVAL_UPGRADES.map((u) => [u.id, u]));
+
+// Escort consorts. They are not commands of their own: they sail with you,
+// adding hold space and guns, but they drag the convoy and eat into the purse.
+// A consort that is beaten to a wreck in battle is lost for good.
+export const CONSORTS = [
+  {
+    id: 'picket',
+    name: 'Picket Cutter',
+    klass: 'Cutter',
+    price: 3200,
+    hull: 34,
+    guns: 5,
+    hold: 16,
+    upkeep: 15,
+    drag: 0.03,
+    blurb: 'A quick little consort that ranges ahead and looks useful in a fight. Cheap enough to risk.',
+  },
+  {
+    id: 'ketch',
+    name: 'Gun Ketch',
+    klass: 'Ketch',
+    price: 9600,
+    hull: 64,
+    guns: 13,
+    hold: 22,
+    upkeep: 34,
+    drag: 0.06,
+    blurb: 'Broad-beamed and heavily armed for her size. She turns a two-ship fight into an argument.',
+  },
+  {
+    id: 'barge',
+    name: 'Salt Barge',
+    klass: 'Barge',
+    price: 7400,
+    hull: 52,
+    guns: 2,
+    hold: 52,
+    upkeep: 26,
+    drag: 0.11,
+    blurb: 'Little more than a floating warehouse with a mast. Slow, but she nearly doubles a small hold.',
+  },
+];
+
+export const CONSORTS_BY_ID = Object.fromEntries(CONSORTS.map((c) => [c.id, c]));
+export const MAX_CONSORTS = 3;

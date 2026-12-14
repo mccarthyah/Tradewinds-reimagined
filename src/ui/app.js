@@ -255,6 +255,10 @@ document.addEventListener('pointerdown', () => {
 // ---------------------------------------------------------------------------
 
 export function boot() {
+  // A small debug handle, only when explicitly asked for with ?dev.
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev')) {
+    globalThis.__G = Object.assign(G, { refresh, save, go });
+  }
   // Restore preferences before the first paint.
   try {
     const prefs = JSON.parse(localStorage.getItem('tradewinds-reimagined:prefs') || '{}');
@@ -313,6 +317,11 @@ export function hud(state, activeTab = '') {
           <div class="stat-label">${icon('anchor')} Port</div>
           <div class="stat-value" style="font-size:.86rem">${escapeHtml(port?.name || 'At sea')}</div>
         </div>
+        ${(state.ship.fleet || []).length ? `
+        <div class="stat convoy-stat">
+          <div class="stat-label">${icon('ship')} Convoy</div>
+          <div class="stat-value">${state.ship.fleet.length + 1}<span class="unit">hulls</span></div>
+        </div>` : ''}
         <div class="stat">
           <div class="stat-label">${icon('hourglass')} Date</div>
           <div class="stat-value" style="font-size:.84rem;font-weight:600">${formatDate(state.day)}</div>

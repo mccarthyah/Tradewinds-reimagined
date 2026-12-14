@@ -3,7 +3,7 @@ import { PORTS_BY_ID, PORTS } from '../../data/ports.js';
 import { go, hud, navTabs, ticker, save, refresh, toast, G } from '../app.js';
 import { defineActions } from '../registry.js';
 import { escapeHtml, formatMoney, formatDate, shortDate } from '../../core/util.js';
-import { cargoUsed, cargoFree, captainStats } from '../../core/state.js';
+import { cargoUsed, cargoFree, capacityOf, captainStats } from '../../core/state.js';
 import { marketRows, EPOCH_DAYS, fairBand, fairness, sellPrice, isIllegalAt, marketEpoch } from '../../core/economy.js';
 import { tradeBuy, tradeSell, tradeMax } from '../../core/actions.js';
 import { goodIcon } from '../../art/svg.js';
@@ -40,8 +40,8 @@ export function renderMarket(root, G) {
 
       <div class="hold-strip panel" style="padding:12px 16px">
         <span class="stat-label">${icon('anchor')} Hold</span>
-        <div class="meter"><i style="width:${(used / s.capacity) * 100}%"></i></div>
-        <span class="small">${used} of ${s.capacity} crates · ${free} free</span>
+        <div class="meter"><i style="width:${(used / capacityOf(s)) * 100}%"></i></div>
+        <span class="small">${used} of ${capacityOf(s)} crates · ${free} free</span>
         <span class="chip gold">Purse ${formatMoney(s.money)} cr</span>
         ${s.heat > 0 ? `<span class="chip ${s.heat >= 50 ? 'bad' : 'dim'}">Heat ${Math.round(s.heat)}</span>` : ''}
       </div>

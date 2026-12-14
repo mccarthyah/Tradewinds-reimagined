@@ -2,11 +2,11 @@
 // Everything here is deterministic given state.rng, so saves replay.
 import { PORTS, PORTS_BY_ID } from '../data/ports.js';
 import { GOODS_BY_ID, ILLEGAL_GOODS } from '../data/goods.js';
-import { SHIPS_BY_ID, UPGRADES_BY_ID } from '../data/ships.js';
+import { SHIPS_BY_ID, UPGRADES_BY_ID, CONSORTS_BY_ID, MAX_CONSORTS } from '../data/ships.js';
 import { CREW_BY_ID, RELICS, RELICS_BY_ID } from '../data/crew.js';
 import { HAZARD_TABLE, SEA_EVENTS } from '../data/events.js';
 import { buildQuestFromOffer, applyQuestReward } from './quests.js';
-import { addCargo, addLog, adjustRep, cargoFree, cargoUsed, clampAll, captainStats, shipDef, upkeepPerDay } from './state.js';
+import { addCargo, addLog, adjustRep, cargoFree, cargoUsed, capacityOf, clampAll, captainStats, shipDef, upkeepPerDay, convoyDrag, fleetShips } from './state.js';
 import { buyPrice, sellPrice, isIllegalAt, stockFor } from './economy.js';
 import { stateRng } from './rng.js';
 import { clamp } from './util.js';
@@ -138,7 +138,7 @@ export function travelCost(fromPortId, toPortId) {
 export function travelCostForShip(state, toPortId) {
   const { days, dist } = travelCost(state.port, toPortId);
   const s = shipDef(state);
-  const speedMod = 5.6 / (s.speed + (state.ship.upgrades.includes('copper') ? 0.35 : 0));
+  const speedMod = 5.6 / (s.speed + (state.ship.upgrades.includes('copper') ? 0.35 : 0)) * (1 + convoyDrag(state));
   const navigator = state.officers?.includes('navigator') ? 0.92 : 1;
   const relic = state.relics?.includes('brass_astrolabe') ? 0.95 : 1;
   const finalDays = Math.max(1, Math.round(days * speedMod * navigator * relic));
@@ -162,9 +162,13 @@ export function beginVoyage(state, toPortId) {
 
   // roll for a hazard; the first few days at sea are deliberately quiet
   const calmFactor = state.day < 8 && !state.stats.battles ? 0.45 : 1;
+  // A convoy is a harder target; pirates weigh the odds before closing.
+  const convoyDeterrent = Math.min(0.45, fleetShips(state).length * 0.15);
   const hazardEntries = HAZARD_TABLE.map((h) => ({
     value: h.id,
-    weight: (h.id === 'pirates' || h.id === 'crown_sweep') && calmFactor < 1 ? Math.max(1, h.weight * 0.3) : h.weight,
+    weight: h.id === 'pirates'
+      ? Math.max(1, Math.round(h.weight * (calmFactor < 1 ? 0.3 : 1) * (1 - convoyDeterrent)))
+      : (h.id === 'crown_sweep' && calmFactor < 1 ? Math.max(1, h.weight * 0.3) : h.weight),
   }));
   const hazard = rng.weighted(hazardEntries);
 
@@ -211,6 +215,18 @@ export function applyHazard(state, hazard) {
       state.stamina = clamp(state.stamina - 3, 0, state.maxStamina);
       state.morale = clamp(state.morale - 2, 0, 100);
       log.push(`A squall struck the topsails. Hull damaged for ${dmg}.`);
+      // A consort can be driven onto the rocks in a hard blow.
+      const fleet = fleetShips(state);
+      if (fleet.length && rng.chance(0.12)) {
+        const victim = rng.pick(fleet);
+        victim.hull = Math.max(0, victim.hull - Math.round(victim.maxHull * 0.4));
+        if (victim.hull <= 0) {
+          loseConsort(state, victim);
+          log.push(`The ${victim.name} was driven onto the rocks and broke up. She is lost.`);
+        } else {
+          log.push(`The ${victim.name} was driven onto the rocks. She is badly holed (${victim.hull}/${victim.maxHull}).`);
+        }
+      }
       break;
     }
     case 'calm': {
@@ -298,17 +314,27 @@ export function battleSetup(state, kind = 'pirate', strength = 1) {
   const s = shipDef(state);
   const bonusGuns = state.ship.upgrades.includes('longnines') ? 3 : 0;
   const stat = captainStats(state);
+  // Consorts add their guns to every broadside and their hull as a shield.
+  const consorts = (state.ship.fleet || []).filter(Boolean).map((f) => ({
+    ref: f,
+    def: CONSORTS_BY_ID[f.id],
+    name: f.name,
+    hull: f.hull,
+    maxHull: f.maxHull,
+  }));
+  const consortGuns = consorts.reduce((n, c) => n + (c.def ? c.def.guns : 0), 0);
   const player = {
     name: state.ship.name,
     hull: state.ship.hull,
     maxHull: state.ship.maxHull,
-    guns: state.ship.guns + bonusGuns + Math.round(stat.seamanship / 18),
+    guns: state.ship.guns + bonusGuns + Math.round(stat.seamanship / 18) + consortGuns,
     crew: state.ship.crew,
     morale: state.morale,
     kind: 'player',
     over: false,
     reload: 0,
     boardBonus: stat.nerve / 10,
+    consorts,
   };
 
   let enemy;
@@ -523,6 +549,19 @@ function enemyTurn(state, b, rng) {
     e.reload -= 1;
     return `${e.name} reloads her guns in the smoke.`;
   }
+  // A consort in the line will take some of the fire meant for you.
+  const consorts = (b.player.consorts || []).filter((c) => c.hull > 0);
+  if (consorts.length && rng.chance(0.3)) {
+    const c = rng.pick(consorts);
+    const acc = rng.range(0.6, 1.0);
+    const dmg = Math.round(e.guns * 2.2 * acc);
+    c.hull = Math.max(0, c.hull - dmg);
+    e.reload = 1;
+    if (c.hull <= 0) {
+      return `${e.name} concentrates her fire on the ${c.name}. The consort is beaten to a wreck and goes down.`;
+    }
+    return `${e.name} splits her fire. The ${c.name} takes ${dmg} hull.`;
+  }
   const style = rng.weighted([
     { value: 'broadside', weight: 60 },
     { value: 'board', weight: e.crew > b.player.crew ? 20 : 4 },
@@ -579,6 +618,15 @@ function victoryTally(state, b, events, rng, withPlunder) {
 function finishBattle(state, b) {
   state.ship.hull = Math.max(1, Math.round(b.player.hull));
   state.ship.crew = Math.max(1, Math.min(state.ship.maxCrew, b.player.crew));
+  // Consorts carry their damage home; those pounded to nothing are lost.
+  for (const c of b.player.consorts || []) {
+    if (!c.ref) continue;
+    if (c.hull <= 0) {
+      loseConsort(state, c.ref);
+    } else {
+      c.ref.hull = Math.max(1, Math.round(c.hull));
+    }
+  }
   const healing = state.officers.includes('surgeon') ? 0.4 : 0.25;
   // crew regrows slowly from the port pool
   b.log.push('The crew patch the ship through the night.');
@@ -609,11 +657,11 @@ export function buyShip(state, shipId) {
     maxCrew: def.crew,
     guns: def.guns,
     upgrades: state.ship.upgrades,
-    fleet: [],
+    fleet: state.ship.fleet || [],
   };
   state.capacity = def.hold + (state.ship.upgrades.includes('storeroom') ? 8 : 0);
-  // trim cargo to capacity
-  let overflow = cargoUsed(state) - state.capacity;
+  // trim cargo to capacity (consorts included)
+  let overflow = cargoUsed(state) - capacityOf(state);
   while (overflow > 0) {
     const id = Object.keys(state.cargo)[0];
     if (!id) break;
@@ -623,6 +671,78 @@ export function buyShip(state, shipId) {
   }
   addLog(state, `Commissioned the ${def.name}. Old hull traded in for ${tradeIn} cr.`, 'trade');
   return { ok: true, msg: `The ${def.name} is yours.`, tradeIn };
+}
+
+// ---------------------------------------------------------------------------
+// Consorts
+// ---------------------------------------------------------------------------
+
+export function commissionConsort(state, consortId) {
+  const def = CONSORTS_BY_ID[consortId];
+  if (!def) return { ok: false, msg: 'No such consort.' };
+  if (fleetShips(state).length >= MAX_CONSORTS) return { ok: false, msg: `A captain can keep ${MAX_CONSORTS} consorts in company, and no more.` };
+  if (state.money < def.price) return { ok: false, msg: 'Not enough crowns.' };
+  state.money -= def.price;
+  state.ship.fleet = state.ship.fleet || [];
+  state.ship.fleet.push({ id: consortId, hull: def.hull, maxHull: def.hull, name: consortName(state, def) });
+  addLog(state, `The ${def.name} joins your convoy. She adds ${def.hold} crates of hold and ${def.guns} guns.`, 'trade');
+  return { ok: true, msg: `${def.name} joins the convoy.` };
+}
+
+// Consorts are named like ships, not like classes: the Cutter could be the Wren.
+const CONSORT_NAMES = [
+  'The Wren', 'Little Credit', 'Second Thought', 'The Ferryman', 'Salt Widow',
+  'Mercy Me', 'The Quiet Word', 'Bad Penny', 'The Long Odds', 'Harrow’s Folly',
+  'Small Hours', 'The Kind Lie', 'Nothing Ventured', 'The Last Laugh',
+];
+
+function consortName(state, def) {
+  const taken = new Set(fleetShips(state).map((f) => f.name));
+  return CONSORT_NAMES.find((n) => !taken.has(n)) || `The ${def.klass}`;
+}
+
+export function dismissConsort(state, index) {
+  const ship = fleetShips(state)[index];
+  if (!ship) return { ok: false, msg: 'No such consort.' };
+  const def = CONSORTS_BY_ID[ship.id];
+  // She is sold on at a fraction of her worth, less what the sea has taken.
+  const sale = Math.round(def.price * 0.3 * (ship.hull / ship.maxHull));
+  state.money += sale;
+  state.ship.fleet.splice(findFleetIndex(state, index), 1);
+  addLog(state, `Sold the ${def.name} on for ${sale} cr.`, 'trade');
+  return { ok: true, msg: `Sold on for ${sale} crowns.`, sale };
+}
+
+function findFleetIndex(state, index) {
+  let n = -1;
+  for (let i = 0; i < state.ship.fleet.length; i++) {
+    if (!state.ship.fleet[i]) continue;
+    n += 1;
+    if (n === index) return i;
+  }
+  return -1;
+}
+
+export function repairConsort(state, index) {
+  const ship = fleetShips(state)[index];
+  if (!ship) return { ok: false, msg: 'No such consort.' };
+  const missing = ship.maxHull - ship.hull;
+  if (missing <= 0) return { ok: false, msg: 'She is already sound.' };
+  const cost = Math.round(missing * 3);
+  if (state.money < cost) return { ok: false, msg: 'Not enough crowns.' };
+  state.money -= cost;
+  ship.hull = ship.maxHull;
+  addLog(state, `The ${CONSORTS_BY_ID[ship.id].name} is refitted for ${cost} cr.`, 'trade');
+  return { ok: true, msg: 'Consort refitted.' };
+}
+
+// Called when a consort is pounded to nothing in battle.
+export function loseConsort(state, ship) {
+  const def = CONSORTS_BY_ID[ship.id];
+  const i = state.ship.fleet.indexOf(ship);
+  if (i >= 0) state.ship.fleet.splice(i, 1);
+  addLog(state, `The ${ship.name || def.name} is beaten to a wreck and lost with all hands.`, 'bad');
+  return { ok: true, msg: `The ${def.name} is lost.` };
 }
 
 export function buyUpgrade(state, upgradeId) {

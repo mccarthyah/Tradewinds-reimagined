@@ -1,6 +1,6 @@
 // Game state construction, persistence and derived values.
 import { CAPTAINS, CAPTAINS_BY_ID } from '../data/captains.js';
-import { SHIPS_BY_ID } from '../data/ships.js';
+import { SHIPS_BY_ID, CONSORTS_BY_ID } from '../data/ships.js';
 import { PORTS_BY_ID } from '../data/ports.js';
 import { hashString } from './rng.js';
 import { clamp, deepClone } from './util.js';
@@ -177,6 +177,10 @@ export function loadState() {
     parsed.relics = parsed.relics || [];
     parsed.officers = parsed.officers || [];
     parsed.letters = parsed.letters || [];
+    parsed.ship = parsed.ship || {};
+    parsed.ship.fleet = parsed.ship.fleet || [];
+    // Consorts lost to older rules may not have a hull value any more.
+    parsed.ship.fleet = parsed.ship.fleet.filter((f) => f && CONSORTS_BY_ID[f.id]);
     return parsed;
   } catch {
     return null;
@@ -197,12 +201,27 @@ export function shipDef(state) {
   return SHIPS_BY_ID[state.ship.id] || SHIPS_BY_ID.sloop;
 }
 
+// Consorts sail in company; they are separate hulls, not commands.
+export function fleetShips(state) {
+  return (state.ship?.fleet || []).filter(Boolean);
+}
+
+export function fleetConsortDefs(state) {
+  return fleetShips(state).map((f) => CONSORTS_BY_ID[f.id]).filter(Boolean);
+}
+
+// The functional hold: your own plus every consort's share.
+export function capacityOf(state) {
+  const extra = fleetConsortDefs(state).reduce((n, c) => n + c.hold, 0);
+  return Math.max(0, (state.capacity || 0) + extra);
+}
+
 export function cargoUsed(state) {
   return Object.values(state.cargo).reduce((s, n) => s + n, 0);
 }
 
 export function cargoFree(state) {
-  return Math.max(0, state.capacity - cargoUsed(state));
+  return Math.max(0, capacityOf(state) - cargoUsed(state));
 }
 
 export function fleetPower(state) {
@@ -214,7 +233,13 @@ export function fleetPower(state) {
 export function upkeepPerDay(state) {
   const base = shipDef(state).upkeep;
   const crewShare = Math.round(state.ship.crew * 0.22);
-  return base + crewShare;
+  const consorts = fleetConsortDefs(state).reduce((n, c) => n + c.upkeep, 0);
+  return base + crewShare + consorts;
+}
+
+// A convoy is only as fast as its slowest consort.
+export function convoyDrag(state) {
+  return fleetConsortDefs(state).reduce((n, c) => n + c.drag, 0);
 }
 
 export function netWorth(state) {

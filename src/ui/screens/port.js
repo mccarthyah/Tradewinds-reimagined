@@ -4,7 +4,7 @@ import { GOODS_BY_ID } from '../../data/goods.js';
 import { go, hud, navTabs, ticker, save, refresh, toast, G } from '../app.js';
 import { defineActions } from '../registry.js';
 import { escapeHtml, formatMoney } from '../../core/util.js';
-import { cargoUsed, cargoFree, shipDef, netWorth } from '../../core/state.js';
+import { cargoUsed, cargoFree, capacityOf, shipDef, netWorth } from '../../core/state.js';
 import { sellPrice, isIllegalAt } from '../../core/economy.js';
 import { restAtPort, questTick } from '../../core/actions.js';
 import { courtOffersFor } from '../../core/quests.js';
@@ -79,12 +79,12 @@ export function renderPort(root, G) {
         <div class="panel" style="display:flex;flex-direction:column;min-height:0">
           <div class="card-head">
             <h3>The Hold</h3>
-            <span class="chip ${free === 0 ? 'bad' : ''}">${used} / ${s.capacity} crates</span>
+            <span class="chip ${free === 0 ? 'bad' : ''}">${used} / ${capacityOf(s)} crates</span>
           </div>
           <div class="card-body scroll-y">
             <div class="hold-strip">
-              <div class="meter"><i style="width:${(used / s.capacity) * 100}%"></i></div>
-              <div class="hold-ticks">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round((used / s.capacity) * 10) ? 'on' : ''}"></i>`).join('')}</div>
+              <div class="meter"><i style="width:${(used / capacityOf(s)) * 100}%"></i></div>
+              <div class="hold-ticks">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round((used / capacityOf(s)) * 10) ? 'on' : ''}"></i>`).join('')}</div>
               <span class="small muted">${free} free</span>
               <button class="btn btn-xs" data-action="goto" data-screen="market">Trade</button>
             </div>

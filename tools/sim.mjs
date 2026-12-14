@@ -1,10 +1,10 @@
 // Economy simulation: does a sensible trader actually get richer?
 // Usage: node tools/sim.mjs [voyages]
-import { newGame, cargoFree, cargoUsed, shipDef, netWorth, upkeepPerDay } from '../src/core/state.js';
+import { newGame, cargoFree, cargoUsed, capacityOf, shipDef, netWorth, upkeepPerDay, convoyDrag } from '../src/core/state.js';
 import { PORTS, PORTS_BY_ID } from '../src/data/ports.js';
 import { GOODS } from '../src/data/goods.js';
 import { buyPrice, sellPrice, bestTrades } from '../src/core/economy.js';
-import { tradeBuy, tradeSell, travelCostForShip, advanceDay, arriveAt } from '../src/core/actions.js';
+import { tradeBuy, tradeSell, travelCostForShip, advanceDay, arriveAt, commissionConsort } from '../src/core/actions.js';
 
 const VOYAGES = Number(process.argv[2] || 60);
 const runs = Number(process.argv[3] || 5);
@@ -20,6 +20,11 @@ for (let r = 0; r < runs; r++) {
   let voyage = 0;
   const start = s.money;
   while (voyage < VOYAGES) {
+    // A prudent captain adds a consort once she can afford one and the hold is the bottleneck.
+    if (voyage > 6 && s.money > 14000 && s.ship.fleet.length < 2) {
+      const pickId = s.ship.fleet.length === 0 ? 'picket' : 'ketch';
+      commissionConsort(s, pickId);
+    }
     // find the best profitable trade from here, preferring bigger margins
     const opts = [];
     for (const p of PORTS) {
@@ -29,7 +34,8 @@ for (let r = 0; r < runs; r++) {
         const buy = buyPrice(s, s.port, g.id);
         const sell = sellPrice(s, p.id, g.id);
         if (sell - buy <= 2) continue;
-        const qty = Math.min(cargoFree(s), Math.floor(s.money / (buy * 1.15)), 30);
+        // use the whole hold: a convoy that cannot fill its crates is just a wage bill
+        const qty = Math.min(cargoFree(s), Math.floor(s.money / (buy * 1.15)), Math.max(30, Math.floor(capacityOf(s) * 0.85)));
         if (qty < 3) continue;
         const profit = (sell - buy) * qty - cost.foodCost;
         // per-day efficiency matters: a big margin on a 9-day haul may be worse
@@ -72,11 +78,11 @@ for (let r = 0; r < runs; r++) {
     s.money = Math.max(0, s.money);
     voyage++;
   }
-  results.push({ seed: r, start, end: s.money, net: s.money - start, days: s.day, voyage });
+  results.push({ seed: r, start, end: s.money, net: s.money - start, days: s.day, voyage, fleet: s.ship.fleet.length });
 }
 
 for (const r of results) {
-  console.log(`seed ${r.seed}: ${r.start} → ${r.end} cr (+${r.net}) in ${r.days} days / ${r.voyage} voyages`);
+  console.log(`seed ${r.seed}: ${r.start} → ${r.end} cr (+${r.net}) in ${r.days} days / ${r.voyage} voyages / ${r.fleet} consorts`);
 }
 const avg = results.reduce((a, r) => a + r.end, 0) / results.length;
 console.log(`average ending purse: ${Math.round(avg)} crowns`);

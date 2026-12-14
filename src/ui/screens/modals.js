@@ -114,6 +114,7 @@ export function renderHelp(modal, G) {
       <h3>Offices</h3>
       <ul>
         <li><strong>Shipyard</strong> — buy bigger hulls (more hold, more guns), fit upgrades, repair, hire hands.</li>
+        <li><strong>Consorts</strong> — hire up to three escort hulls at the shipyard. Each adds hold space and guns to every broadside, and a consort in the line will take fire meant for you. They cost a daily wage, slow the whole convoy, and can be lost to a storm, a reef or a lucky pirate. Refit a damaged consort before she is driven under.</li>
         <li><strong>Counting House</strong> — deposit crowns for weekly interest, or take a Guild loan when a cargo deal is too good to miss.</li>
         <li><strong>Tavern</strong> — sign officers (each grants a permanent bonus), buy rumours, or pay to cool the Crown's interest.</li>
         <li><strong>Palace / Guildhall</strong> — accept errands, buy letters of passage, and purchase pardons.</li>

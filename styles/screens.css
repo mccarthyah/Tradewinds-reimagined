@@ -324,7 +324,7 @@
 }
 @media (max-width: 720px) {
   body { font-size: 15.5px; }
-  .stat.meter-stat { display: none; }
+  .stat.meter-stat, .stat.convoy-stat { display: none; }
   .stat-label { font-size: 0.52rem; }
   .nav-tabs { flex: 1 1 100%; width: 100%; overflow-x: visible; }
   .stage { padding: 10px; }

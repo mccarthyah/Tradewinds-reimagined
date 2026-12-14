@@ -52,6 +52,14 @@ export function renderBattle(root, G) {
               <div class="sub"><span>${b.player.guns} guns</span><span>${b.player.crew} hands</span></div>
             </div>
           </div>
+          ${(b.player.consorts || []).length ? `
+          <div class="consort-line">
+            ${b.player.consorts.map((c) => `
+              <div class="consort-pip ${c.hull <= 0 ? 'sunk' : ''}">
+                <span class="cp-name">${escapeHtml(c.name)}</span>
+                <div class="meter hull"><i style="width:${Math.max(0, (c.hull / c.maxHull) * 100)}%"></i></div>
+              </div>`).join('')}
+          </div>` : ''}
           <div class="ship-group enemy ${b.enemy.hull <= 0 ? 'sunk' : ''}" id="enemy-ship">
             <div class="silhouette">${shipSilhouette(b.kind === 'crown' ? 'frigate' : 'brig', { width: 230, color: b.kind === 'crown' ? '#c9a227' : '#c65f3f' })}</div>
             <div class="ship-plate">
@@ -63,7 +71,8 @@ export function renderBattle(root, G) {
         </div>
 
         <div class="battle-log" id="battle-log">
-          ${b.log.slice(-9).map((l) => `<p>${escapeHtml(l)}</p>`).join('')}
+          ${b.log.length ? b.log.slice(-9).map((l) => `<p>${escapeHtml(l)}</p>`).join('')
+            : `<p>The drum beats to quarters. ${escapeHtml(b.enemy.name)} is closing fast${(b.player.consorts || []).length ? `, and your consorts take their stations off her bow` : ''}.</p>`}
         </div>
 
         ${over ? battleResultPanel(s, b) : battleActions(b)}
@@ -94,6 +103,7 @@ function battleActions(b) {
 }
 
 function battleResultPanel(s, b) {
+  const lost = (b.player.consorts || []).filter((c) => c.hull <= 0);
   const win = b.result === 'victory';
   const draw = b.result === 'drawn';
   return `
@@ -107,6 +117,7 @@ function battleResultPanel(s, b) {
         draw ? 'Neither ship can press the advantage. You part with hard words and a list of repairs.' :
         'You lose cargo, coin and face — but not your crew, and not your ship. The sea keeps its debts and settles them slowly.'}
     </p>
+    ${lost.length ? `<p class="tiny muted" style="margin:-6px 0 14px">Lost with all hands: ${lost.map((c) => escapeHtml(c.name)).join(', ')}.</p>` : ''}
     <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
       <button class="btn btn-primary" data-action="battle-continue">Continue the Voyage</button>
     </div>

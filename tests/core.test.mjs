@@ -1,17 +1,19 @@
 // Simulation-level tests: no DOM, straight at the rules engine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, cargoUsed, cargoFree, shipDef, netWorth, captainStats, upkeepPerDay } from '../src/core/state.js';
+import { newGame, cargoUsed, cargoFree, capacityOf, convoyDrag, shipDef, netWorth, captainStats, upkeepPerDay } from '../src/core/state.js';
 import {
   tradeBuy, tradeSell, tradeMax, beginVoyage, applyHazard, arriveAt, travelCost,
   travelCostForShip, advanceDay, battleSetup, battleAction, buyShip, buyUpgrade,
   hireCrew, repairShip, bankDeposit, bankWithdraw, takeLoan, repayLoan, buyRumour,
   hireOfficer, buyRelic, restAtPort, questTick,
+  commissionConsort, dismissConsort, repairConsort,
 } from '../src/core/actions.js';
 import { buyPrice, sellPrice, bestTrades, isIllegalAt, priceFor } from '../src/core/economy.js';
 import { PORTS, PORTS_BY_ID } from '../src/data/ports.js';
 import { GOODS, GOODS_BY_ID } from '../src/data/goods.js';
 import { courtOffersFor } from '../src/core/quests.js';
+import { MAX_CONSORTS } from '../src/data/ships.js';
 
 
 function fresh(captain = 'mara') {
@@ -261,4 +263,91 @@ test('captain starting conditions differ', () => {
   assert.notEqual(a.money, b.money);
   assert.ok(a.quests[0].title !== b.quests[0].title);
   assert.equal(c.stats.portsVisited.size, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Consorts in company
+// ---------------------------------------------------------------------------
+
+test('a consort adds hold, guns and upkeep, and slows the convoy', () => {
+  const s = fresh();
+  s.money = 100000;
+  const baseHold = capacityOf(s);
+  const baseUpkeep = upkeepPerDay(s);
+  const before = travelCostForShip(s, 'ketah');
+
+  const res = commissionConsort(s, 'barge');
+  assert.ok(res.ok, res.msg);
+  assert.equal(s.ship.fleet.length, 1);
+  assert.equal(capacityOf(s), baseHold + 52);
+  assert.ok(upkeepPerDay(s) > baseUpkeep);
+  assert.ok(convoyDrag(s) > 0);
+
+  const after = travelCostForShip(s, 'ketah');
+  assert.ok(after.days >= before.days, 'a convoy should not be faster than a single hull');
+});
+
+test('consorts are capped and can be sold on', () => {
+  const s = fresh();
+  s.money = 1000000;
+  for (let i = 0; i < MAX_CONSORTS + 2; i++) commissionConsort(s, 'picket');
+  assert.equal(s.ship.fleet.length, MAX_CONSORTS);
+  const cash = s.money;
+  const sold = dismissConsort(s, 0);
+  assert.ok(sold.ok);
+  assert.equal(s.ship.fleet.length, MAX_CONSORTS - 1);
+  assert.ok(s.money > cash);
+});
+
+test('cargo can be stowed in consort holds', () => {
+  const s = fresh();
+  s.money = 100000;
+  commissionConsort(s, 'barge');
+  const free = cargoFree(s);
+  assert.ok(free > s.capacity, 'the barge hold should count toward free space');
+  // fill the hold entirely; tradeBuy must not overshoot
+  s.money = 1000000;
+  tradeMax(s, 'salt', 'buy');
+  assert.ok(cargoUsed(s) <= capacityOf(s));
+});
+
+test('a consort can be pounded to a wreck and is then lost', () => {
+  const s = fresh();
+  s.money = 100000;
+  commissionConsort(s, 'picket');
+  const fleetBefore = s.ship.fleet.length;
+  const b = battleSetup(s, 'pirate', 1);
+  assert.equal(b.player.consorts.length, 1);
+  assert.ok(b.player.guns > s.ship.guns, 'consort guns join the broadside');
+  b.player.consorts[0].hull = 0;
+  s.battle = b;
+  b.player.hull = 0; // force resolution through defeat
+  battleAction(s, 'broadside');
+  assert.equal(s.ship.fleet.length, fleetBefore - 1);
+});
+
+test('a refit restores a damaged consort', () => {
+  const s = fresh();
+  s.money = 100000;
+  commissionConsort(s, 'ketch');
+  s.ship.fleet[0].hull = 10;
+  const cost = s.money;
+  const res = repairConsort(s, 0);
+  assert.ok(res.ok, res.msg);
+  assert.equal(s.ship.fleet[0].hull, s.ship.fleet[0].maxHull);
+  assert.ok(s.money < cost);
+});
+
+test('a hard squall can wreck a consort', () => {
+  const s = fresh();
+  s.money = 100000;
+  commissionConsort(s, 'picket');
+  s.ship.fleet[0].hull = 5; // already fragile
+  let lost = false;
+  for (let i = 0; i < 200 && !lost; i++) {
+    applyHazard(s, 'squall');
+    if (s.ship.fleet.length === 0) lost = true;
+    s.ship.hull = s.ship.maxHull; // keep the flagship alive
+  }
+  assert.ok(lost, 'a storm should eventually take a fragile consort');
 });

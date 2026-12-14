@@ -39,6 +39,11 @@ npm run sim        # economy simulation for balance checks
   gauge, board when their hull is low, repair below decks, or strike colours.
 - **Build** a fleet: six hull classes, refits and fittings, officers with real
   mechanical effects, and relics with strange talents.
+- **Keep a convoy**: hire up to three escort consorts — a Picket Cutter, a Gun
+  Ketch, a Salt Barge. They add hold space and guns to every broadside, and
+  they draw fire that would otherwise hit you. But they cost a daily wage, slow
+  the convoy, and can be lost to storm, reef or pirate. A convoy also makes
+  pirates think twice before closing.
 - **Bank** crowns for weekly interest, borrow from the Salt Guild when a cargo
   is too good to miss, and buy pardons when the Crown's interest gets hot.
 - **Take errands** from governors and guildhalls — sealed despatches, cargo
@@ -83,8 +88,10 @@ JSON; the RNG state lives in the save so a reloaded voyage behaves identically.
 
 ### Balance notes
 
-`npm run sim` reports an "optimal trader" run: about 40 voyages take a starting
-purse of 4–6k to roughly 150–190k with weather losses included, so a careful
+`npm run sim` reports an "optimal trader" run: with two consorts in company,
+about 30 voyages take a starting purse of 6k to roughly 145–180k with weather
+losses included (a single-hull run lands nearer 115k — a convoy only pays if
+the extra hold is actually filled), so a careful
 human player — who also fights, quests, and pays fines — lands in the same
 order of magnitude. Legend retirement opens at 100k; the 500k ending is a
 long-haul goal.
