@@ -51,7 +51,7 @@ func _run() -> void:
 func _journey() -> bool:
 	await _open()
 	check(root.gui_get_focus_owner() != null, "captain selection focus")
-	for item in Data.SHIPS + Data.CONSORTS + Data.GOODS + Data.PORTS + [{"id":"verge"}, {"id":"raider"}, {"id":"patrol"}]:
+	for item in Data.SHIPS + Data.CONSORTS + Data.RELICS + Data.UPGRADES + Data.GOODS + Data.PORTS + [{"id":"verge"}, {"id":"raider"}, {"id":"patrol"}]:
 		var tex := SeaTheme.texture("res://assets/art/illustrations/%s.svg" % item.id)
 		check(tex != null and tex.get_width() > 0, "illustration loads " + str(item.id))
 	for event in SeaEvents.EVENTS:

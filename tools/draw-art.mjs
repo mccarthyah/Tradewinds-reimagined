@@ -6,7 +6,9 @@ import { PORTS } from '../src/data/ports.js';
 import { GOODS } from '../src/data/goods.js';
 import { goodIcon } from '../src/art/cargo.js';
 import { vessel } from '../src/art/fleet.js';
-import { SHIPS, CONSORTS } from '../src/data/ships.js';
+import { SHIPS, CONSORTS, NAVAL_UPGRADES } from "../src/data/ships.js";
+import { RELICS } from "../src/data/crew.js";
+import { fittingIcon } from "../src/art/fittings.js";
 
 const dir = new URL('../godot/assets/art/illustrations/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -24,3 +26,5 @@ bake('patrol', vessel('frigate', 480, '#ffc549'));
 for (const ship of SHIPS) bake(ship.id+'-torn', vessel(ship.id, 480, undefined, true));
 bake('raider-torn', vessel('brig', 480, '#ed6546', true));
 bake('patrol-torn', vessel('frigate', 480, '#ffc549', true));
+
+for (const item of [...RELICS, ...NAVAL_UPGRADES]) bake(item.id, fittingIcon(item.id));

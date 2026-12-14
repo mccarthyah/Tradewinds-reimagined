@@ -73,6 +73,17 @@ func refresh() -> void:
 			row.add_child(Ui.small("sells here for %s" % Ui.money(Economy.sell_price(st, st.port, gid)), SeaTheme.GOOD))
 			col.add_child(row)
 
+	if not st.relics.is_empty() or not st.ship.upgrades.is_empty():
+		col.add_child(Ui.line())
+		col.add_child(Ui.display("Relics & Fittings Aboard", 26))
+		for item in Data.RELICS + Data.UPGRADES:
+			if not (st.relics.has(item.id) or st.ship.upgrades.has(item.id)):
+				continue
+			var row := Ui.hbox(10)
+			row.add_child(Ui.illustration(item.id, 40, 40))
+			row.add_child(Ui.label(item.name, 19, SeaTheme.PARCHMENT))
+			col.add_child(row)
+
 	# --- Fleet
 	var fleet: Array = st.fleet_ships()
 	if not fleet.is_empty():

@@ -88,7 +88,10 @@ func refresh() -> void:
 		var body := Ui.vbox(8)
 		card.add_child(body)
 		body.add_child(Ui.display("A Man With a Box", 25))
-		body.add_child(Ui.label(offer.name, 21, Color("#d8b6e6")))
+		var title := Ui.hbox(10)
+		title.add_child(Ui.illustration(offer.id, 48, 48))
+		title.add_child(Ui.label(offer.name, 21, Color("#d8b6e6")))
+		body.add_child(title)
 		body.add_child(Ui.prose(offer.desc))
 		var row := Ui.hbox(8)
 		var b := Ui.button("Buy for %s" % Ui.money(int(offer.price)), true)
@@ -106,6 +109,7 @@ func refresh() -> void:
 		for rid in st.relics:
 			var r := Data.relic(rid)
 			var row := Ui.hbox(10)
+			row.add_child(Ui.illustration(rid, 40, 40))
 			row.add_child(Ui.pill(r.name, Color("#c9a2d8")))
 			var l := Ui.flow(r.desc, 16, SeaTheme.MUTED)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

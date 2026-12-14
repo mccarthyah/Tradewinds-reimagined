@@ -74,6 +74,7 @@ func refresh() -> void:
 		var card := Ui.panel(SeaTheme.GOOD if fitted else SeaTheme.BRASS)
 		var row := Ui.hbox(12)
 		card.add_child(row)
+		row.add_child(Ui.illustration(u.id, 48, 48))
 		var txt := Ui.vbox(-2)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_child(Ui.label(u.name, 19, SeaTheme.GOOD if fitted else SeaTheme.PARCHMENT))
