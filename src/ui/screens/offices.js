@@ -11,9 +11,9 @@ import {
   buyShip, buyUpgrade, hireCrew, repairShip, bankDeposit, bankWithdraw, takeLoan, repayLoan,
   commissionConsort, dismissConsort, repairConsort,
   buyRumour, hireOfficer, offerRelic, buyRelic, buyLetterOfPassage, requestPardon, acceptCourtOffer,
-  determineEnding, questTick,
+  determineEnding, questTick, payContract,
 } from '../../core/actions.js';
-import { courtOffersFor, buildQuestFromOffer } from '../../core/quests.js';
+import { courtOffersFor } from '../../core/quests.js';
 import { shipSilhouette, pennant } from '../../art/svg.js';
 import { icon } from '../../art/icons.js';
 import { FACTIONS } from '../../data/ports.js';
@@ -69,7 +69,7 @@ export function renderShipyard(root, G) {
               ${pennant(current.flags?.crown ? FACTIONS.crown.color : '#4f8a8b', { width: 56 })}
             </div>
             <div style="display:flex;justify-content:center;margin:8px 0 14px">
-              ${shipSilhouette(current.id, { width: 260, color: '#d9c48c' })}
+              ${shipSilhouette(current.id, { width: 260 })}
             </div>
             <div class="ship-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:.86rem">
               <div><span class="muted">Hull</span><br><b>${Math.round(s.ship.hull)} / ${s.ship.maxHull}</b></div>
@@ -110,7 +110,7 @@ export function renderShipyard(root, G) {
                 const owned = s.ship.id === sh.id;
                 const can = s.money + tradeInValue(s) >= sh.price;
                 return `<div class="ship-card card ${owned ? 'owned' : ''}">
-                  <div style="display:flex;justify-content:center">${shipSilhouette(sh.id, { width: 170, color: owned ? '#e3c887' : '#b9a67f' })}</div>
+                  <div style="display:flex;justify-content:center">${shipSilhouette(sh.id, { width: 170 })}</div>
                   <h4>${escapeHtml(sh.name)}</h4>
                   <div class="klass">${escapeHtml(sh.klass)} · ${sh.speed} kn</div>
                   <p class="blurb">${escapeHtml(sh.blurb)}</p>
@@ -201,6 +201,7 @@ function consortsPanel(s) {
         const repairCost = Math.round(missing * 3);
         return `<div class="consort-card">
           <div class="consort-top">
+            ${shipSilhouette(def.id, { width: 80 })}
             <div>
               <div class="consort-name">${escapeHtml(f.name || def.name)}</div>
               <div class="tiny muted">${escapeHtml(def.klass)} · ${def.guns} guns · +${def.hold} hold · ${def.upkeep} cr/day</div>
@@ -227,6 +228,7 @@ function consortsPanel(s) {
     <div class="consort-shop">
       ${CONSORTS.map((c) => `
         <div class="consort-option">
+          ${shipSilhouette(c.id, { width: 82 })}
           <div>
             <div class="consort-name">${escapeHtml(c.name)}</div>
             <div class="tiny muted">${c.guns} guns · +${c.hold} hold · ${c.upkeep} cr/day · −${Math.round(c.drag * 100)}% speed</div>
@@ -441,7 +443,7 @@ export function renderPalace(root, G) {
   const s = G.state;
   const port = PORTS_BY_ID[s.port];
   const isCrown = port.faction === 'crown';
-  const offers = courtOffersFor(s, s.port).filter((o) => !s.quests.some((q) => !q.done && q.kind === (o.type === 'hunt' ? 'navy' : o.type)));
+  const offers = courtOffersFor(s, s.port);
   const quests = (s.quests || []).filter((q) => !q.done);
   root.innerHTML = `
   ${officeHeader(s, isCrown ? 'The Governor’s Office' : 'The Guildhall', isCrown ? OFFICES.palace.blurb : OFFICES.guildhall.blurb, 'palace', isCrown ? OFFICES.palace.art : OFFICES.guildhall.art)}
@@ -478,7 +480,9 @@ export function renderPalace(root, G) {
                   <div class="quest-card card" style="margin-bottom:12px">
                     <div style="font-family:var(--font-display);font-size:.96rem;letter-spacing:.03em">${escapeHtml(q.title)}</div>
                     <p class="small muted" style="margin:6px 0 0">${escapeHtml(q.desc || '')}</p>
-                    <ul class="stages">
+                    ${q.stages[q.stage]?.kind === 'payment' && s.port === 'crescent'
+                       ? `<button class="btn btn-primary" data-action="pay-contract" ${s.money < 15000 ? 'disabled' : ''}>Free Iora · Pay 15,000 cr</button>` : ''}
+                     <ul class="stages">
                       ${q.stages.map((st, i) => `
                         <li class="${i < q.stage ? 'done' : i === q.stage ? 'current' : ''}">
                           <span class="dot">${i < q.stage ? '✓' : ''}</span>
@@ -494,14 +498,15 @@ export function renderPalace(root, G) {
   ${officeFooter(s)}`;
 
   defineActions({
+    'pay-contract': () => confirmModal('Free Iora?', 'Pay the Guild 15,000 crowns to release her contract?', () => {
+      const result = payContract(G.state);
+      toast(result.msg, result.ok ? 'gold' : 'bad');
+      if (result.ok) { save(true); refresh(); }
+    }),
     'accept-offer': (d) => {
-      const all = courtOffersFor(G.state, G.state.port);
-      const offer = all.find((o) => o.id === d.id);
-      if (!offer) return;
-      const quest = buildQuestFromOffer(G.state, offer);
-      if (!quest) return toast('No such errand.', 'bad');
-      G.state.quests.push(quest);
-      toast(`Accepted: ${quest.title}`, 'gold');
+      const result = acceptCourtOffer(G.state, d);
+      if (!result.ok) return toast(result.msg, 'bad');
+      toast(`Accepted: ${result.quest.title}`, 'gold');
       questTick(G.state);
       save(true);
       refresh();
@@ -611,6 +616,7 @@ export function renderCareer(root, G) {
 
   defineActions({
     'end-game': () => {
+      if (netWorth(G.state) < 100000) return;
       confirmModal('Retire a Legend?', 'You will end this voyage and record its final tally. The sea will still be here.', () => {
         const s = G.state;
         const ending = determineEnding(s);

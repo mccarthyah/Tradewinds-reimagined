@@ -32,10 +32,10 @@ func refresh() -> void:
 	row.add_child(map_canvas)
 
 	var side := Ui.panel()
-	side.custom_minimum_size = Vector2(340, 0)
+	side.custom_minimum_size = Vector2(374, 0)
 	row.add_child(side)
 	detail = Ui.vbox(10)
-	side.add_child(detail)
+	side.add_child(Ui.scroll(detail))
 	_build_detail()
 
 
@@ -49,7 +49,18 @@ func _build_detail() -> void:
 	var here := selected == st.port
 	var known := st.discovered.has(selected)
 
+	var chooser := OptionButton.new()
+	for port in Data.PORTS:
+		chooser.add_item(port.name if st.discovered.has(port.id) else "Uncharted · %s" % port.sea)
+		if port.id == selected:
+			chooser.select(chooser.item_count - 1)
+	chooser.item_selected.connect(func(index):
+		selected = Data.PORTS[index].id
+		refresh()
+		detail.get_child(0).grab_focus.call_deferred())
+	detail.add_child(chooser)
 	detail.add_child(Ui.heading(p.name, 30))
+	detail.add_child(game.race_button())
 	detail.add_child(Ui.label(p.epithet, 19, SeaTheme.BRASS))
 	var faction: Dictionary = Data.FACTIONS.get(p.faction, Data.FACTIONS.none)
 	detail.add_child(Ui.pill(faction.short, Color(faction.color)))
@@ -59,12 +70,11 @@ func _build_detail() -> void:
 
 	if not known:
 		detail.add_child(Ui.line())
-		detail.add_child(Ui.label("Uncharted. Sail close and the chartmakers will mark it.", 17, SeaTheme.CORAL_HI))
-		return
+		detail.add_child(Ui.flow("Uncharted. Sail there to survey this harbour.", 17, SeaTheme.CORAL_HI))
 
 	detail.add_child(Ui.line())
-	detail.add_child(Ui.small("Specialty: %s  ·  Demand: %s" % [
-		Data.good(p.specialty).name, ", ".join(p.demand.map(func(g): return Data.good(g).name))], SeaTheme.BRASS_HI))
+	detail.add_child(Ui.flow("Specialty: %s  ·  Demand: %s" % [
+		Data.good(p.specialty).name, ", ".join(p.demand.map(func(g): return Data.good(g).name))], 17, SeaTheme.BRASS_HI))
 
 	if here:
 		detail.add_child(Ui.label("You are anchored here.", 18, SeaTheme.GOOD))
@@ -80,7 +90,7 @@ func _build_detail() -> void:
 	var trades := Economy.best_trades(st, st.port, 4)
 	if not trades.is_empty():
 		detail.add_child(Ui.line())
-		detail.add_child(Ui.small("MARKET WHISPERS", SeaTheme.BRASS_HI))
+		detail.add_child(Ui.small("TODAY’S PUBLIC PRICES", SeaTheme.BRASS_HI))
 		for t in trades:
 			var line := Ui.hbox(6)
 			var l := Ui.label("%s → %s" % [t.good.name, t.port.name], 17, SeaTheme.PARCHMENT)
@@ -98,18 +108,16 @@ class MapCanvas:
 	var selected := ""
 	var on_select: Callable
 
-	var W := 900.0
-	var H := 620.0
+	var plate := SeaTheme.texture("res://assets/art/illustrations/verge.svg")
+	var redraw_clock := 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		gui_input.connect(_on_gui_input)
 
 	func _rect_of(p: Dictionary) -> Rect2:
-		var s := size
-		var pad := 44.0
-		var x := pad + float(p.x) * (s.x - pad * 2.0)
-		var y := pad + float(p.y) * (s.y - pad * 2.0)
+		var x := float(p.x) * size.x
+		var y := float(p.y) * size.y
 		return Rect2(x - 9, y - 9, 18, 18)
 
 	func _on_gui_input(event: InputEvent) -> void:
@@ -120,36 +128,30 @@ class MapCanvas:
 					on_select.call(p.id)
 					return
 
-	func _process(_dt: float) -> void:
-		queue_redraw()
+	func _process(dt: float) -> void:
+		if not is_visible_in_tree():
+			return
+		redraw_clock += dt
+		if redraw_clock >= 1.0 / 20.0:
+			redraw_clock = 0
+			queue_redraw()
 
 	func _draw() -> void:
 		var st = game.state
 		var s := size
-		# Chart paper: deep ink with a fine brass grid.
-		var paper := StyleBoxFlat.new()
-		draw_rect(Rect2(Vector2.ZERO, s), SeaTheme.INK_2, true)
-		var grid := Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.07)
-		var gx := 0.0
-		while gx < s.x:
-			draw_line(Vector2(gx, 0), Vector2(gx, s.y), grid, 1.0)
-			gx += 56.0
-		var gy := 0.0
-		while gy < s.y:
-			draw_line(Vector2(0, gy), Vector2(s.x, gy), grid, 1.0)
-			gy += 56.0
-		draw_rect(Rect2(Vector2.ZERO, s), Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.28), false, 1.5)
+		draw_texture_rect(plate, Rect2(Vector2.ZERO, s), false)
+		draw_rect(Rect2(Vector2.ZERO, s), Color(SeaTheme.BRASS, 0.4), false, 1.5)
 
 		# Sea labels, in the three reaches.
-		var seas := {"Verge Sea": Vector2(0.36, 0.52), "Iron Reach": Vector2(0.42, 0.11), "Far Shoals": Vector2(0.86, 0.72)}
+		var seas := {"Verge Sea": Vector2(0.36, 0.52), "Iron Reach": Vector2(0.42, 0.07), "Far Shoals": Vector2(0.81, 0.69)}
 		var f := SeaTheme.display_font()
 		for name in seas:
 			var at: Vector2 = seas[name]
 			draw_string(f, Vector2(at.x * s.x, at.y * s.y), name.to_upper(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.30))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.57))
 
 		# Wind rose, bottom left.
-		var c := Vector2(78, s.y - 78)
+		var c := Vector2(156, s.y - 56)
 		draw_circle(c, 34, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.05))
 		draw_arc(c, 34, 0, TAU, 48, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.25), 1.0)
 		for i in 4:
@@ -164,6 +166,10 @@ class MapCanvas:
 		for p in Data.PORTS:
 			if p.id == home.id:
 				continue
+			if p.id == selected:
+				var target := _rect_of(p).get_center()
+				_dashed_line(home_pt, target, SeaTheme.GOLD, 2.6, 7.0, 5.0)
+				continue
 			if not st.discovered.has(p.id):
 				continue
 			var pt := _rect_of(p).get_center()
@@ -177,10 +183,11 @@ class MapCanvas:
 			var known: bool = st.discovered.has(p.id)
 			var faction: Dictionary = Data.FACTIONS.get(p.faction, Data.FACTIONS.none)
 			var col := Color(faction.color)
-			var radius := 9.0 if int(p.size) == 2 else 6.0
+			var radius := 9.0 if int(p.size) == 2 else 7.0
+			draw_circle(centre, radius + 3, SeaTheme.INK, true, -1, true)
 			if p.id == selected:
 				draw_circle(centre, radius + 9.0, Color(SeaTheme.BRASS_HI.r, SeaTheme.BRASS_HI.g, SeaTheme.BRASS_HI.b, 0.13))
-				draw_arc(centre, radius + 9.0, 0, TAU, 40, SeaTheme.BRASS_HI, 1.6)
+				draw_arc(centre, radius + 9.0, 0, TAU, 40, SeaTheme.BRASS_HI, 2.2, true)
 			if p.id == st.port:
 				# Your anchor: a slow-pulsing ring.
 				var t := Time.get_ticks_msec() / 1000.0
@@ -193,13 +200,15 @@ class MapCanvas:
 				draw_circle(centre, radius, Color(col.r, col.g, col.b, 0.20))
 				draw_arc(centre, radius, 0, TAU, 32, Color(col.r, col.g, col.b, 0.45), 1.0)
 			var name: String = p.name if known else "?"
-			var fsize := 15 if int(p.size) == 2 else 13
-			var label_col := SeaTheme.PARCHMENT if known else SeaTheme.MUTED.darkened(0.25)
+			var fsize := 16 if int(p.size) == 2 else 15
+			var label_col := SeaTheme.PARCHMENT if known else SeaTheme.MUTED
 			if p.id == st.port:
 				label_col = SeaTheme.BRASS_HI
 			var text_size := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
-			draw_string(f, centre + Vector2(-text_size.x / 2.0, radius + 18.0), name,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, label_col)
+			var pos := Vector2(clampf(centre.x - text_size.x / 2 - (29 if p.id == "pelican" else 0), 6, s.x - text_size.x - 6),
+				centre.y + 34)
+			draw_string_outline(f, pos, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, 4, SeaTheme.INK)
+			draw_string(f, pos, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, label_col)
 
 	func _dashed_line(a: Vector2, b: Vector2, col: Color, width: float, dash: float, gap: float) -> void:
 		var total := a.distance_to(b)

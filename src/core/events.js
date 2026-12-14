@@ -1,11 +1,12 @@
 // Resolve sea-event choices, checks and effects. Returns playable outcomes.
 import { PORTS_BY_ID } from '../data/ports.js';
-import { GOODS_BY_ID, GOODS } from '../data/goods.js';
+import { GOODS_BY_ID } from '../data/goods.js';
 import { captainStats, addCargo, adjustRep, addLog, cargoFree, clampAll } from './state.js';
-import { advanceDay } from './actions.js';
+import { stateRng } from './rng.js';
+import { advanceDay, freeRumour } from './actions.js';
 
 export function resolveEventChoice(state, event, choice) {
-  const rng = () => Math.random();
+  const rng = stateRng(state);
   const result = { text: '', effects: [], fight: null, ram: false };
 
   // Special resolutions that require game data
@@ -17,7 +18,7 @@ export function resolveEventChoice(state, event, choice) {
     const stats = captainStats(state);
     const statName = choice.check.stat;
     const statVal = stats[statName] || 40;
-    const roll = statVal + Math.floor(rng() * 60);
+    const roll = statVal + rng.int(0, 20);
     const success = roll >= choice.check.difficulty;
     const branch = success ? choice.success : choice.failure;
     result.success = success;
@@ -66,14 +67,14 @@ function applyEffects(state, effects) {
       case 'cargo': {
         const good =
           e.good === 'random'
-            ? GOODS[Math.floor(Math.random() * GOODS.length)].id
+            ? stateRng(state).pick(['salt', 'rice', 'tea', 'cocoa', 'rum', 'silk'])
             : e.good;
         const qty = Math.min(e.value, cargoFree(state));
         if (qty > 0 && good) addCargo(state, good, qty);
         break;
       }
       case 'rumour':
-        state.rumourHints = (state.rumourHints || 0) + (e.value || 1);
+        freeRumour(state);
         break;
       default:
         break;
@@ -90,13 +91,13 @@ function resolveSearch(state) {
     return result;
   }
   const medallion = state.relics?.includes('salt_medallion');
-  const searchRoll = Math.random();
+  const searchRoll = stateRng(state).next();
   if (medallion && searchRoll < 0.55) {
     result.text = 'The searchers pass within a foot of the false bulkhead and do not see it. The medallion grows warm in your pocket. They leave, puzzled.';
     state.heat = Math.max(0, state.heat - 4);
     return result;
   }
-  if (searchRoll < 0.4) {
+  if (hasBribe && searchRoll < 0.4) {
     result.text = 'The boarding party is thorough, bored, and open to a small gift. They file a report that describes your hold as "cabbages, mostly".';
     state.money = Math.max(0, state.money - 250);
     adjustRep(state, { crown: -2 });

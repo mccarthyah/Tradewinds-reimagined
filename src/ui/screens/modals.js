@@ -1,7 +1,7 @@
 // Settings and the manual, presented as modals.
 import { setSound, soundEnabled, sfx } from '../audio.js';
 import { escapeHtml } from '../../core/util.js';
-import { clearSave, saveState } from '../../core/state.js';
+import { clearSave } from '../../core/state.js';
 import { toast, closeModal, refresh, resetToTitle, save as saveGame, G } from '../app.js';
 
 export function renderSettings(modal, G) {
@@ -61,7 +61,7 @@ export function renderSettings(modal, G) {
     saveGame();
   });
   root?.querySelector('[data-action="settings-title"]')?.addEventListener('click', () => {
-    if (G.state) saveState(G.state);
+    if (G.state && !saveGame(true)) return;
     closeModal();
     resetToTitle();
   });
@@ -103,8 +103,8 @@ export function renderHelp(modal, G) {
       <p>Combat is turn-based. You and your enemy alternate. Your options:</p>
       <table>
         <tr><th>Action</th><th>Effect</th></tr>
-        <tr><td>Fire Broadside</td><td>Full damage now; reload next turn.</td></tr>
-        <tr><td>Wear Ship</td><td>Seamanship check to reload instantly and keep the weather gauge.</td></tr>
+        <tr><td>Fire Broadside</td><td>Fire once, then reload or take another action. Two repair kits per battle.</td></tr>
+        <tr><td>Wear Ship</td><td>Reload and try to gain 30% damage on your next broadside.</td></tr>
         <tr><td>Board Her</td><td>Risk boarding only when her hull is below ~72%. Success wins instantly; failure costs hands.</td></tr>
         <tr><td>Repair Below Decks</td><td>Heal some hull instead of firing.</td></tr>
         <tr><td>Strike Colours</td><td>End the fight: you lose cargo and coin, but keep ship and crew.</td></tr>
@@ -124,7 +124,7 @@ export function renderHelp(modal, G) {
       <p>Quests have clear stages shown in your log: reach a port, deliver goods, win a battle, find a relic. The <strong>Crown</strong>, the <strong>Salt Guild</strong> and the <strong>Free Captains</strong> all watch what you do. Every choice moves their opinion. Reputation opens ports, prices and pardons; hostility closes them.</p>
 
       <h3>Winning</h3>
-      <p>There is no single victory screen. The ledger measures your <strong>Fortune</strong> (crowns, deposits and cargo). At 100,000 crowns you may <em>Retire a Legend</em> from the Ledger screen — and at 500,000 the Verge will remember your name for a generation. Or simply keep sailing. The sea has no credits to roll.</p>
+      <p>There is no single victory screen. The ledger measures your <strong>Fortune</strong> (cash and deposits plus 40 crowns per crate, less debt). At 100,000 crowns you may <em>Retire a Legend</em> from the Ledger screen — and at 500,000 the Verge will remember your name for a generation. Or simply keep sailing. The sea has no credits to roll.</p>
 
       <h3>Saving</h3>
       <p>Your voyage saves automatically to this browser after every action. The disk icon in the header saves immediately. Settings → Burn the Log clears it.</p>

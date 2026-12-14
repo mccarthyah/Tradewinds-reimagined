@@ -10,7 +10,7 @@ func _ready() -> void:
 	_build()
 
 
-func _build() -> void:
+func _build(choosing := false) -> void:
 	for c in get_children():
 		c.queue_free()
 
@@ -49,13 +49,16 @@ func _build() -> void:
 	col.add_child(mark)
 	col.add_child(Ui.label("Tradewinds", 56, SeaTheme.PARCHMENT, SeaTheme.black_font()))
 	col.add_child(Ui.label("A Voyage of Fortune", 24, SeaTheme.BRASS_HI, SeaTheme.display_font()))
-	col.add_child(Ui.prose("Twelve harbours across three seas. Buy low, sell high, run contraband past the Crown, "
-		+ "and grow a sloop into a fleet."))
+	var invitation := Ui.prose("Twelve harbours. Three seas. Build a fleet and make your fortune.")
+	invitation.add_theme_color_override("font_color", SeaTheme.PARCHMENT)
+	invitation.add_theme_color_override("font_outline_color", SeaTheme.INK)
+	invitation.add_theme_constant_override("outline_size", 4)
+	col.add_child(invitation)
 
 	col.add_child(Ui.line())
 
-	var has_save := GameState.has_save()
-	if has_save:
+	var has_save := GameState.has_save(game.save_path)
+	if has_save and not choosing:
 		var row := Ui.hbox(12)
 		var cont := Ui.button("Continue your voyage", true)
 		cont.pressed.connect(func(): game.continue_game())
@@ -64,15 +67,22 @@ func _build() -> void:
 		fresh.pressed.connect(func(): _show_captains())
 		row.add_child(fresh)
 		col.add_child(row)
+		cont.grab_focus.call_deferred()
 	else:
 		col.add_child(Ui.display("Choose your captain", 26, SeaTheme.BRASS_HI))
 		# Give the captain cards the run of the screen; with portraits they need
 		# more height than the title block alone leaves them.
-		col.add_child(_captain_row())
+		var cards := _captain_row()
+		col.add_child(cards)
+		cards.get_child(0).grab_focus.call_deferred()
+		if has_save:
+			var back := Ui.button("Back to saved voyage")
+			back.pressed.connect(func(): _build())
+			col.add_child(back)
 
 	var foot := Ui.hbox(14)
 	foot.add_theme_constant_override("separation", 14)
-	foot.add_child(Ui.small("Godot 4.7.2 · runs fully offline once loaded · saves to your browser's storage", SeaTheme.MUTED))
+	foot.add_child(Ui.small("Your voyage saves automatically on this device.", SeaTheme.PARCHMENT))
 	foot.add_child(Ui.spacer())
 	var credits := Ui.button("Credits")
 	credits.pressed.connect(_show_credits)
@@ -81,7 +91,7 @@ func _build() -> void:
 
 
 func _show_captains() -> void:
-	_build()
+	_build(true)
 
 
 func _captain_row() -> Control:
@@ -92,36 +102,46 @@ func _captain_row() -> Control:
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# Portrait down the left, text down the right. A portrait above the
 		# text only gets a banner-strip of height, which crops to hats.
-		var split := Ui.hbox(0)
+		var split := Ui.hbox(12)
 		card.add_child(split)
 		var portrait_path := SeaTheme.ART_PORTRAITS % str(cap.id)
 		if SeaTheme.texture(portrait_path) != null:
-			split.add_child(SeaTheme.cover_side(portrait_path, 132.0))
+			split.add_child(SeaTheme.cover_side(portrait_path, 124.0))
 		var body := Ui.vbox(8)
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		split.add_child(body)
 		body.add_child(Ui.label(str(cap.name), 24, SeaTheme.PARCHMENT, SeaTheme.display_font()))
-		body.add_child(Ui.label(str(cap.title), 16, Color(cap.accent)))
-		body.add_child(Ui.prose(str(cap.blurb)))
+		body.add_child(Ui.label(str(cap.title), 17, Color(cap.accent).lightened(0.38)))
+		body.add_child(Ui.flow(str(cap.blurb), 18, SeaTheme.PARCHMENT_DIM, SeaTheme.prose_font()))
 		var stats := Ui.hbox(10)
 		for key in ["seamanship", "charisma", "nerve", "guile"]:
 			var v := int(cap.stats.get(key, 0))
-			var box := Ui.vbox(-4)
+			var box := Ui.vbox(-2)
 			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var cap_l := Ui.nowrap(str(key).substr(0, 3).to_upper(), 12, SeaTheme.MUTED)
+			var cap_l := Ui.nowrap(str(key).substr(0, 3).to_upper(), 14, SeaTheme.MUTED)
 			box.add_child(cap_l)
 			box.add_child(Ui.nowrap(str(v), 20, SeaTheme.PARCHMENT))
 			stats.add_child(box)
+		var space := Control.new()
+		space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body.add_child(space)
 		body.add_child(stats)
 		body.add_child(Ui.small("Starts with %s" % Ui.money(int(cap.start_money)), SeaTheme.GOLD))
 		# The "Sail as ..." button used to sit here, but the scroll container
 		# clipped it at 900px; the whole card is the button instead.
 		var cid := str(cap.id)
+		card.focus_mode = Control.FOCUS_ALL
+		card.focus_entered.connect(func(): card.add_theme_stylebox_override("panel", SeaTheme.card(SeaTheme.GOLD)))
+		card.focus_exited.connect(func(): card.add_theme_stylebox_override("panel", SeaTheme.card(Color(cap.accent))))
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		card.gui_input.connect(func(ev):
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				game.start_game(cid))
+			if ev.is_action_pressed("ui_accept") or (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT):
+				card.accept_event()
+				if GameState.has_save(game.save_path):
+					game.confirm_action("Start a new voyage?", "This replaces your current voyage.", game.start_game.bind(cid))
+				else:
+					game.start_game(cid))
 		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
 		body.add_child(Ui.small("Sail as %s" % str(cap.name).split(" ")[0], SeaTheme.BRASS_HI))
 		row.add_child(card)

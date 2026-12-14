@@ -1,12 +1,13 @@
 // Game rules: the actions that advance the world.
 // Everything here is deterministic given state.rng, so saves replay.
+import { tickExchange, recordPurchase, recordSale } from './exchange.js';
 import { PORTS, PORTS_BY_ID } from '../data/ports.js';
 import { GOODS_BY_ID, ILLEGAL_GOODS } from '../data/goods.js';
 import { SHIPS_BY_ID, UPGRADES_BY_ID, CONSORTS_BY_ID, MAX_CONSORTS } from '../data/ships.js';
 import { CREW_BY_ID, RELICS, RELICS_BY_ID } from '../data/crew.js';
 import { HAZARD_TABLE, SEA_EVENTS } from '../data/events.js';
-import { buildQuestFromOffer, applyQuestReward } from './quests.js';
-import { addCargo, addLog, adjustRep, cargoFree, cargoUsed, capacityOf, clampAll, captainStats, shipDef, upkeepPerDay, convoyDrag, fleetShips } from './state.js';
+import { buildQuestFromOffer, courtOffersFor } from './quests.js';
+import { netWorth, addCargo, addLog, adjustRep, cargoFree, cargoUsed, capacityOf, clampAll, captainStats, shipDef, upkeepPerDay, convoyDrag, fleetShips } from './state.js';
 import { buyPrice, sellPrice, isIllegalAt, stockFor } from './economy.js';
 import { stateRng } from './rng.js';
 import { clamp } from './util.js';
@@ -29,6 +30,7 @@ export function tradeBuy(state, goodId, qty) {
   if (cost > state.money) return { ok: false, msg: 'Not enough crowns.' };
   state.money -= cost;
   addCargo(state, goodId, qty);
+  recordPurchase(state, goodId, qty);
   addLog(state, `Bought ${qty} × ${good.name} at ${state.port} for ${cost} cr.`, 'trade');
   return { ok: true, msg: `Bought ${qty} ${good.name}.`, qty, cost };
 }
@@ -41,6 +43,9 @@ export function tradeSell(state, goodId, qty) {
   const price = sellPrice(state, state.port, goodId);
   const revenue = price * qty;
   state.money += revenue;
+  state.stats.bestSale = Math.max(state.stats.bestSale, revenue);
+  const bonus = recordSale(state, goodId, qty);
+  addCargo(state, goodId, -qty);
 
   // Contraband sold in a lawful port raises heat.
   const port = PORTS_BY_ID[state.port];
@@ -63,10 +68,8 @@ export function tradeSell(state, goodId, qty) {
   }
 
   state.money = Math.round(state.money);
-  state.stats.bestSale = Math.max(state.stats.bestSale, revenue);
-  addCargo(state, goodId, -qty);
-  addLog(state, `Sold ${qty} × ${good.name} at ${state.port} for ${revenue} cr.`, 'trade');
-  return { ok: true, msg: `Sold ${qty} ${good.name} for ${revenue} cr.`, qty, revenue, illegal };
+  addLog(state, `Sold ${qty} × ${good.name} at ${state.port} for ${revenue} cr.${bonus}`, 'trade');
+  return { ok: true, msg: `Sold ${qty} ${good.name} for ${revenue} cr.${bonus}`, qty, revenue, illegal };
 }
 
 // Buy or sell the full possible amount.
@@ -86,6 +89,7 @@ export function tradeMax(state, goodId, mode) {
 export function advanceDay(state, days = 1) {
   for (let i = 0; i < days; i++) {
     state.day += 1;
+    tickExchange(state, addLog);
     state.stats.daysAtSea += 1;
     // daily upkeep
     if (state.money >= upkeepPerDay(state)) {
@@ -107,7 +111,7 @@ export function advanceDay(state, days = 1) {
     // interest on banked money
     if ((state.bank || 0) > 0) {
       const rate = state.officers?.includes('purser') ? 0.0105 : 0.009;
-      if (state.day % 7 === 0) state.bank = Math.round(state.bank * (1 + rate * 7) * 100) / 100;
+      if (state.day % 7 === 0) state.bank = Math.round(state.bank * (1 + rate) * 100) / 100;
     }
     // rumour expiry
     if (state.rumours?.length) state.rumours = state.rumours.filter((r) => r.until >= state.day);
@@ -135,14 +139,14 @@ export function travelCost(fromPortId, toPortId) {
   return { days, dist };
 }
 
-export function travelCostForShip(state, toPortId) {
-  const { days, dist } = travelCost(state.port, toPortId);
+export function travelCostForShip(state, toPortId, fromPortId = state.port) {
+  const { days, dist } = travelCost(fromPortId, toPortId);
   const s = shipDef(state);
   const speedMod = 5.6 / (s.speed + (state.ship.upgrades.includes('copper') ? 0.35 : 0)) * (1 + convoyDrag(state));
   const navigator = state.officers?.includes('navigator') ? 0.92 : 1;
   const relic = state.relics?.includes('brass_astrolabe') ? 0.95 : 1;
   const finalDays = Math.max(1, Math.round(days * speedMod * navigator * relic));
-  const foodCost = finalDays * (upkeepPerDay(state) + 6);
+  const foodCost = finalDays * upkeepPerDay(state);
   return { days: finalDays, dist, foodCost };
 }
 
@@ -197,8 +201,12 @@ export function beginVoyage(state, toPortId) {
     result.arrived = true;
   }
   // Time and upkeep are charged here so the voyage card reflects them.
-  addLog(state, `Sailed ${voyageWord(cost.days)} from ${from.name} for ${toPortId ? PORTS_BY_ID[toPortId].name : 'unknown waters'}.`, 'travel');
+  addLog(state, `Sailed ${voyageWord(cost.days)} from ${PORTS_BY_ID[from].name} for ${toPortId ? PORTS_BY_ID[toPortId].name : 'unknown waters'}.`, 'travel');
   state.pendingVoyage = result;
+  state.hazardResolved = false;
+  state.lastHazardLog = null;
+  state.voyageEvent = null;
+  state.pendingFight = null;
   return result;
 }
 
@@ -251,7 +259,7 @@ export function applyHazard(state, hazard) {
     case 'shoals': {
       const dmg = Math.round((8 + rng.int(0, 14)) * relicHull * copper);
       state.ship.hull = Math.max(1, state.ship.hull - dmg);
-      state.crew = Math.max(1, state.ship.crew - 1);
+      state.ship.crew = Math.max(1, state.ship.crew - 1);
       log.push(`Uncharted shoals tore at the keel for ${dmg} hull.`);
       break;
     }
@@ -311,8 +319,6 @@ export function arriveAt(state, toPortId) {
 
 export function battleSetup(state, kind = 'pirate', strength = 1) {
   const rng = getRng(state);
-  const s = shipDef(state);
-  const bonusGuns = state.ship.upgrades.includes('longnines') ? 3 : 0;
   const stat = captainStats(state);
   // Consorts add their guns to every broadside and their hull as a shield.
   const consorts = (state.ship.fleet || []).filter(Boolean).map((f) => ({
@@ -327,12 +333,14 @@ export function battleSetup(state, kind = 'pirate', strength = 1) {
     name: state.ship.name,
     hull: state.ship.hull,
     maxHull: state.ship.maxHull,
-    guns: state.ship.guns + bonusGuns + Math.round(stat.seamanship / 18) + consortGuns,
+    guns: state.ship.guns + Math.round(stat.seamanship / 18) + consortGuns,
     crew: state.ship.crew,
     morale: state.morale,
     kind: 'player',
     over: false,
     reload: 0,
+    repairs: 2,
+    advantage: false,
     boardBonus: stat.nerve / 10,
     consorts,
   };
@@ -380,6 +388,8 @@ export function battleSetup(state, kind = 'pirate', strength = 1) {
     wind: rng.pick(['Following wind', 'Cross wind', 'Light airs', 'Fresh gale']),
   };
   battle.loot = estimateLoot(state, kind, strength);
+  state.lastBattle = null;
+  state.battleResultPending = false;
   state.battle = battle;
   return battle;
 }
@@ -420,29 +430,38 @@ export function battleAction(state, action) {
     } else {
       adjustRep(state, { free: -4 });
     }
-    state.ship.hull = Math.max(1, Math.round(state.ship.hull * 0.75));
+    b.player.hull = Math.max(1, Math.round(b.player.hull * 0.75));
     b.log.push(...events);
     finishBattle(state, b);
     return { battle: b, events, done: true };
   }
 
+  // Any non-firing turn reloads. A repeated attack spends the turn loading.
+  const loading = b.player.reload > 0;
+  b.player.reload = 0;
+  b.player.repairs ??= 2;
+  if (action === 'broadside' && loading) action = 'reload';
+  if (action === 'repair' && b.player.repairs <= 0) action = 'reload';
   // Player acts
   let playerLog;
   switch (action) {
+    case 'reload':
+      playerLog = 'The crew reloads. Ready to fire next turn.';
+      break;
     case 'broadside': {
       playerLog = fireBroadside(state, b, b.player, b.enemy, rng);
       b.player.reload = 1;
+      b.player.advantage = false;
       break;
     }
     case 'manoeuvre': {
       const stat = captainStats(state);
       const roll = stat.seamanship + rng.int(0, 30);
-      if (roll >= 42) {
-        b.player.reload = 0;
-        playerLog = 'You wear ship into the wind’s eye and gain the weather gauge. Your next broadside comes early.';
+      if (roll >= 50) {
+        b.player.advantage = true;
+        playerLog = 'You wear ship into the wind’s eye and gain the weather gauge. Your next broadside gains 30% damage.';
         b.wind = 'Gained the wind';
       } else {
-        b.player.reload = 1;
         b.player.hull = Math.max(0, b.player.hull - 3);
         playerLog = 'The manoeuvre clips your own rigging. Small damage, worse embarrassment.';
       }
@@ -450,22 +469,22 @@ export function battleAction(state, action) {
     }
     case 'repair': {
       const stat = captainStats(state);
-      const heal = Math.round(8 + stat.seamanship / 5 + (state.officers.includes('carpenter') ? 6 : 0));
+      b.player.repairs--;
+      const heal = Math.min(b.player.maxHull - b.player.hull,
+        Math.round(5 + stat.seamanship / 10 + (state.officers.includes('carpenter') ? 4 : 0)));
       b.player.hull = Math.min(b.player.maxHull, b.player.hull + heal);
       if (state.officers.includes('carpenter')) b.player.crew = Math.min(state.ship.maxCrew, b.player.crew + 1);
       playerLog = `The carpenter shores up the hull (+${heal}).`;
-      b.player.reload = 1;
       break;
     }
     case 'board': {
       if (b.enemy.hull > b.enemy.maxHull * 0.72) {
-        b.player.reload = 1;
         playerLog = 'Their crew beat you back from the rail. She is too hale to be boarded.';
         b.player.crew = Math.max(1, b.player.crew - 1);
       } else {
         const stat = captainStats(state);
         const attack = b.player.crew * (1 + stat.nerve / 100) + (rng.int(0, 10) + b.player.boardBonus);
-        const defense = b.enemy.crew * (1 + rng.next() * 0.35);
+        const defense = b.enemy.crew * (0.55 + 0.6 * b.enemy.hull / b.enemy.maxHull + rng.next() * 0.35);
         if (attack > defense) {
           b.enemy.over = true;
           b.enemy.hull = 0;
@@ -480,7 +499,6 @@ export function battleAction(state, action) {
           return { battle: b, events, done: true };
         }
         b.player.crew = Math.max(1, b.player.crew - rng.int(2, 5));
-        b.player.reload = 1;
         playerLog = 'Bloody work at the rail, and no ground gained. You lose a few good hands.';
       }
       break;
@@ -507,7 +525,7 @@ export function battleAction(state, action) {
     events.push('Your ship is beaten to a wreck. You strike your colours and hope for mercy.');
     state.money = Math.max(0, Math.round(state.money * 0.6));
     state.heat = clamp(state.heat + 12, 0, 100);
-    state.ship.hull = Math.max(8, Math.round(state.ship.maxHull * 0.2));
+    b.player.hull = Math.max(8, Math.round(state.ship.maxHull * 0.2));
     adjustRep(state, b.kind === 'crown' ? { crown: -8 } : { free: -6 });
     finishBattle(state, b);
     return { battle: b, events, done: true };
@@ -532,7 +550,9 @@ export function battleAction(state, action) {
 }
 
 function fireBroadside(state, b, shooter, target, rng) {
-  const offGun = state.officers?.includes('gunner') ? 1.18 : 1;
+  const offGun = shooter.kind === 'player'
+    ? 1.16 * (state.officers.includes('gunner') ? 1.15 : 1) * (shooter.advantage ? 1.3 : 1)
+    : 0.76;
   const acc = rng.range(0.55, 1.0) * (shooter.kind === 'player' ? 1 : 0.92);
   const dmg = Math.round(shooter.guns * 2.4 * acc * offGun);
   target.hull = Math.max(0, target.hull - dmg);
@@ -590,7 +610,6 @@ function enemyTurn(state, b, rng) {
 }
 
 function victoryTally(state, b, events, rng, withPlunder) {
-  state.stats.battles += 1;
   state.stats.battlesWon += 1;
   const loot = b.loot;
   const gold = Math.round(loot.money * (0.7 + rng.next() * 0.5));
@@ -616,6 +635,7 @@ function victoryTally(state, b, events, rng, withPlunder) {
 }
 
 function finishBattle(state, b) {
+  state.stats.battles += 1;
   state.ship.hull = Math.max(1, Math.round(b.player.hull));
   state.ship.crew = Math.max(1, Math.min(state.ship.maxCrew, b.player.crew));
   // Consorts carry their damage home; those pounded to nothing are lost.
@@ -627,11 +647,10 @@ function finishBattle(state, b) {
       c.ref.hull = Math.max(1, Math.round(c.hull));
     }
   }
-  const healing = state.officers.includes('surgeon') ? 0.4 : 0.25;
-  // crew regrows slowly from the port pool
   b.log.push('The crew patch the ship through the night.');
   state.battle = null;
   state.lastBattle = b;
+  state.battleResultPending = true;
   clampAll(state);
 }
 
@@ -643,32 +662,28 @@ export function buyShip(state, shipId) {
   const def = SHIPS_BY_ID[shipId];
   if (!def) return { ok: false, msg: 'No such ship.' };
   if (state.money < def.price) return { ok: false, msg: 'Not enough crowns.' };
+  const newHold = def.hold + (state.ship.upgrades.includes('storeroom') ? 8 : 0);
+  if (cargoUsed(state) > capacityOf(state) - state.capacity + newHold)
+    return { ok: false, msg: 'Sell excess cargo before buying a smaller ship.' };
   state.money -= def.price;
   // Trade in the old hull for a small sum.
   const old = shipDef(state);
   const tradeIn = Math.round(old.price * 0.35 * (state.ship.hull / state.ship.maxHull));
   state.money += tradeIn;
+  const hullBonus = (state.ship.upgrades.includes('doubled') ? 14 : 0) + (state.relics.includes('saint_anchor') ? 10 : 0);
+  const crewBonus = state.ship.upgrades.includes('quarter') ? 6 : 0;
   state.ship = {
     id: shipId,
     name: state.ship.name,
-    hull: def.hull,
-    maxHull: def.hull,
-    crew: def.crew,
-    maxCrew: def.crew,
-    guns: def.guns,
+    hull: def.hull + hullBonus,
+    maxHull: def.hull + hullBonus,
+    crew: def.crew + crewBonus,
+    maxCrew: def.crew + crewBonus,
+    guns: def.guns + (state.ship.upgrades.includes('longnines') ? 3 : 0),
     upgrades: state.ship.upgrades,
     fleet: state.ship.fleet || [],
   };
-  state.capacity = def.hold + (state.ship.upgrades.includes('storeroom') ? 8 : 0);
-  // trim cargo to capacity (consorts included)
-  let overflow = cargoUsed(state) - capacityOf(state);
-  while (overflow > 0) {
-    const id = Object.keys(state.cargo)[0];
-    if (!id) break;
-    const take = Math.min(overflow, state.cargo[id]);
-    addCargo(state, id, -take);
-    overflow -= take;
-  }
+  state.capacity = newHold;
   addLog(state, `Commissioned the ${def.name}. Old hull traded in for ${tradeIn} cr.`, 'trade');
   return { ok: true, msg: `The ${def.name} is yours.`, tradeIn };
 }
@@ -705,6 +720,8 @@ export function dismissConsort(state, index) {
   const ship = fleetShips(state)[index];
   if (!ship) return { ok: false, msg: 'No such consort.' };
   const def = CONSORTS_BY_ID[ship.id];
+  if (cargoUsed(state) > capacityOf(state) - def.hold)
+    return { ok: false, msg: 'Sell excess cargo before releasing this consort.' };
   // She is sold on at a fraction of her worth, less what the sea has taken.
   const sale = Math.round(def.price * 0.3 * (ship.hull / ship.maxHull));
   state.money += sale;
@@ -741,6 +758,12 @@ export function loseConsort(state, ship) {
   const def = CONSORTS_BY_ID[ship.id];
   const i = state.ship.fleet.indexOf(ship);
   if (i >= 0) state.ship.fleet.splice(i, 1);
+  for (const id of Object.keys(state.cargo).sort()) {
+    const lost = Math.min(state.cargo[id], cargoUsed(state) - capacityOf(state));
+    if (lost <= 0) break;
+    addCargo(state, id, -lost);
+    addLog(state, 'Lost ' + lost + ' crates of ' + GOODS_BY_ID[id].name + ' with the consort.', 'bad');
+  }
   addLog(state, `The ${ship.name || def.name} is beaten to a wreck and lost with all hands.`, 'bad');
   return { ok: true, msg: `The ${def.name} is lost.` };
 }
@@ -809,6 +832,7 @@ export function bankWithdraw(state, amount) {
   if (amount <= 0) return { ok: false, msg: 'Nothing in the bank.' };
   state.money += amount;
   state.bank -= amount;
+  questTick(state);
   addLog(state, `Withdrew ${amount} cr.`, 'trade');
   return { ok: true, msg: `Withdrew ${amount} cr.` };
 }
@@ -835,6 +859,10 @@ export function buyRumour(state, portId) {
   const price = 120;
   if (state.money < price) return { ok: false, msg: 'Not enough crowns.' };
   state.money -= price;
+  return freeRumour(state, portId);
+}
+
+export function freeRumour(state, portId = state.port) {
   const rng = getRng(state);
   const goodPool = Object.keys(GOODS_BY_ID);
   const good = rng.pick(goodPool);
@@ -845,7 +873,7 @@ export function buyRumour(state, portId) {
   const rumour = { good, port: targetPort, delta, until, bought: state.day };
   state.rumours = state.rumours || [];
   state.rumours.push(rumour);
-  addLog(state, `Bought a rumour: ${GOODS_BY_ID[good].name} at ${PORTS_BY_ID[targetPort].name} is shifting.`, 'gossip');
+  addLog(state, `Harbour rumour: ${GOODS_BY_ID[good].name} at ${PORTS_BY_ID[targetPort].name} is shifting.`, 'gossip');
   return { ok: true, rumour, msg: `A deckhand tells you ${GOODS_BY_ID[good].name} will be ${delta > 0 ? 'dear' : 'cheap'} at ${PORTS_BY_ID[targetPort].name}.` };
 }
 
@@ -878,6 +906,7 @@ export function buyRelic(state, relicId) {
   if (state.money < relic.price) return { ok: false, msg: 'Not enough crowns.' };
   state.money -= relic.price;
   state.relics.push(relicId);
+  questTick(state);
   if (relic.effect === 'hull') {
     state.ship.maxHull += 10;
     state.ship.hull += 10;
@@ -894,6 +923,7 @@ export function buyLetterOfPassage(state) {
   if (state.money < 2400) return { ok: false, msg: 'The clerk wants 2,400 crowns.' };
   state.money -= 2400;
   state.letters.push({ kind: 'passage', day: state.day });
+  questTick(state);
   state.heat = clamp(state.heat - 12, 0, 100);
   adjustRep(state, { crown: 4 });
   addLog(state, 'Purchased a letter of passage. Customs will be less tedious.', 'politics');
@@ -911,7 +941,8 @@ export function requestPardon(state) {
 }
 
 export function acceptCourtOffer(state, offer) {
-  const quest = buildQuestFromOffer(state, offer);
+  const current = courtOffersFor(state, state.port).find(o => o.id === offer?.id);
+  const quest = current && buildQuestFromOffer(state, current);
   if (!quest) return { ok: false, msg: 'The office has no more work for you today.' };
   state.quests.push(quest);
   addLog(state, `Accepted the governor’s errand: ${quest.title}.`, 'quest');
@@ -921,6 +952,16 @@ export function acceptCourtOffer(state, offer) {
 // ---------------------------------------------------------------------------
 // Quests
 // ---------------------------------------------------------------------------
+
+export function payContract(state) {
+  const q = state.quests.find(q => q.id === 'starter' && !q.done);
+  if (q?.stages[q.stage]?.kind !== 'payment' || state.port !== 'crescent' || state.money < 15000)
+    return { ok: false, msg: 'Bring 15,000 crowns to the Port Crescent office.' };
+  state.money -= 15000;
+  q.stage++;
+  completeQuest(state, q);
+  return { ok: true, msg: 'Iora is free. The Guild returns 2,500 crowns.' };
+}
 
 export function questTick(state) {
   // Called after moving ports / time to advance active quests.
@@ -968,7 +1009,7 @@ function completeQuest(state, quest) {
   quest.done = 1;
   state.stats.quests += 1;
   // The Verge crowns its legends when word spreads far enough.
-  if ((state.money + (state.bank || 0)) >= 500000 && !state.ending && !state.flags?.crowned) {
+  if (netWorth(state) >= 500000 && !state.ending && !state.flags?.crowned) {
     state.flags = state.flags || {};
     state.flags.crowned = true;
     addLog(state, 'Word of your fortune reaches every harbour at once. The Free Captains have begun calling you the Pirate Queen.', 'quest');
@@ -996,7 +1037,7 @@ export function restAtPort(state) {
 }
 
 export function determineEnding(state) {
-  const worth = state.money + (state.bank || 0);
+  const worth = netWorth(state);
   if (worth >= 500000) return { key: 'legend', title: 'The Pirate Queen of the Verge' };
   if (worth >= 250000) return { key: 'baron', title: 'Sea Baron of the Coral Verge' };
   return { key: 'retired', title: 'A Captain at Rest' };

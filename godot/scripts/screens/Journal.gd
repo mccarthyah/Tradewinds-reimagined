@@ -47,7 +47,9 @@ func refresh() -> void:
 					mark = "•"
 				var line := Ui.hbox(8)
 				line.add_child(Ui.label(mark, 17, colr))
-				line.add_child(Ui.flow(str(stage.text), 17, colr))
+				var objective := Ui.flow(str(stage.text), 18, colr)
+				objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				line.add_child(objective)
 				body.add_child(line)
 			col.add_child(card)
 
@@ -64,6 +66,7 @@ func refresh() -> void:
 		for gid in st.cargo:
 			var g := Data.good(gid)
 			var row := Ui.hbox(10)
+			row.add_child(Ui.illustration(gid, 34, 34))
 			var l := Ui.label("%s  ×%d" % [g.name, int(st.cargo[gid])], 19, SeaTheme.PARCHMENT)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(l)

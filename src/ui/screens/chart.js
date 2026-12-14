@@ -1,4 +1,5 @@
 // The chart: choose a destination and sail.
+import { raceBrief } from './exchange.js';
 import { PORTS, PORTS_BY_ID } from '../../data/ports.js';
 import { chartSvg, compassRose } from '../../art/svg.js';
 import { go, hud, navTabs, ticker, G } from '../app.js';
@@ -28,7 +29,7 @@ export function renderChart(root, G) {
         <div class="titles">
           <div class="eyebrow" style="margin-bottom:6px">The Chart Room</div>
           <h2>${escapeHtml(port.name)}</h2>
-          <div class="sub">${escapeHtml(port.epithet)} — choose a heading and make sail</div>
+          ${raceBrief(s)}
         </div>
         <div class="screen-actions">
           ${navTabs('chart')}
@@ -36,15 +37,15 @@ export function renderChart(root, G) {
       </div>
 
       <div class="chart-wrap">
-        ${chartSvg(PORTS, { discovered: s.discovered || [], current: s.port, portrait })}
+        ${chartSvg(PORTS, { discovered: s.discovered || [], current: s.port, selected: selected?.id, portrait })}
         <div class="chart-overlay">
-          <div class="chart-card panel">
-            <h3>Navigator’s Notes</h3>
+          <details class="chart-card panel">
+            <summary>Today's public prices</summary>
             <div class="sub">${trades.length ? `The <b>${escapeHtml(trades[0].good.name)}</b> at ${escapeHtml(trades[0].target.name)} is paying well.` : 'Prices are flat on your chart. A patient captain waits — or sails somewhere new.'}</div>
             ${trades.map((t) => `
               <div class="voyage-line"><span>${escapeHtml(t.good.name)} → ${escapeHtml(t.target.name)}</span><strong>${formatMoney(t.buy)} → ${formatMoney(t.sell)}</strong></div>
             `).join('')}
-          </div>
+          </details>
         </div>
         <div class="chart-legend">
           <span><i class="swatch" style="color:#c9a227;background:#c9a227"></i>Crown</span>

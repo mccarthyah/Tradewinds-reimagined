@@ -208,7 +208,11 @@
 }
 .chart-wrap .chart-svg { width: 100%; height: 100%; display: block; }
 
-.chart-svg .islet { fill: rgba(143, 163, 155, 0.1); stroke: rgba(185, 154, 91, 0.18); stroke-width: 0.8; }
+.port-mark.selected .halo { stroke:#ffe8a9; stroke-width:3; fill:#174047; }
+.port-mark.known.guild .dot { fill:#67cfc7; }
+.port-mark.known.free .dot { fill:#fc9165; }
+.chart-card summary { font-family:var(--font-display); font-size:.85rem; cursor:pointer; color:var(--brass-hi); }
+.chart-card[open] summary { margin-bottom:6px; }
 .chart-svg .lane { fill: none; stroke: rgba(127, 176, 173, 0.22); stroke-width: 1.1; stroke-dasharray: 5 7; }
 .chart-svg .lane.known { stroke: rgba(216, 183, 104, 0.34); stroke-dasharray: 2 6; }
 .chart-svg .chart-frame rect:first-child { stroke-opacity: .22; }
@@ -224,7 +228,7 @@
 .port-mark.free .halo { stroke: rgba(198, 95, 63, 0.7); }
 .port-mark.unknown .halo { stroke: rgba(143, 163, 155, 0.25); stroke-dasharray: 3 4; }
 .port-mark.unknown .dot { fill: rgba(143, 163, 155, 0.4); }
-.port-mark.unknown .port-label { fill: rgba(143, 163, 155, 0.5); }
+.port-mark.unknown .port-label { fill: #bdd5ca; }
 .port-mark:hover .halo { stroke: var(--brass-hi); fill: rgba(216, 183, 104, 0.15); r: 19px; }
 .port-mark:hover .anchor { opacity: 1; }
 .port-mark:hover .port-label { fill: #fff3d4; }
@@ -232,9 +236,9 @@
 .port-mark.current .halo { animation: pulseHalo 2.4s ease-in-out infinite; }
 @keyframes pulseHalo { 0%,100% { r: 15px; opacity: 1; } 50% { r: 19px; opacity: .7; } }
 .port-label {
-  font-family: 'Cinzel', serif; font-weight: 600; font-size: 13px; letter-spacing: 1.5px;
-  fill: #efe3c2; pointer-events: none;
-  paint-order: stroke; stroke: #06161b; stroke-width: 3.5px; stroke-linejoin: round; stroke-opacity: .65;
+  font-family: 'Cinzel', serif; font-weight: 600; font-size: 16px; letter-spacing: 0.5px;
+  fill: #fff3d2; pointer-events: none;
+  paint-order: stroke; stroke: #06161b; stroke-width: 3.5px; stroke-linejoin: round; stroke-opacity: .9;
 }
 .port-sub {
   font-family: 'Fell', serif; font-style: italic; font-size: 9.5px; letter-spacing: 0.6px;
@@ -279,6 +283,8 @@
   right: 16px;
   top: 16px;
   width: min(330px, 46vw);
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
 }
 .chart-selected.card { padding: 16px 18px; }
 .chart-selected h3 { font-size: 1.16rem; letter-spacing: 0.06em; color: var(--parchment); }
@@ -300,13 +306,26 @@
 /* ============================================================
    Port screen
    ============================================================ */
+.race-brief { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; color:var(--brass); margin:6px 0; }
+.race-entry { border-top:1px solid var(--line); margin:14px 0; padding:14px 0 0; }
+.race-entry p { margin:4px 0 6px; }
+.harbour-view { position:absolute; inset:0; width:100%; height:100%; }
+.harbour-ship { animation: port-swell 7s ease-in-out alternate infinite; transform-origin:605px 164px; }
+.harbour-gulls { animation: port-glide 14s ease-in-out alternate infinite; }
+.wave-glints { animation: port-tide 3s ease-in-out alternate infinite; }
+.beacon { animation: port-beacon 4s ease-in-out infinite; }
+@keyframes port-swell { 0% { transform:translate(-46px,1px) rotate(-2deg); } 50% { transform:translate(0,-4px) rotate(1deg); } 100% { transform:translate(46px,2px) rotate(-1deg); } }
+@keyframes port-glide { to { transform:translate(130px,-10px); } }
+@keyframes port-tide { to { transform:translate(-20px,2px); opacity:.25; } }
+@keyframes port-beacon { 0%,40%,100% { opacity:.08; } 20% { opacity:.8; } }
+@media (prefers-reduced-motion:reduce) { .harbour-view * { animation:none; } }
 .port-hero {
   position: relative;
   flex: none;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--line-soft);
-  min-height: 128px;
+  min-height: clamp(154px, 22vh, 198px);
   display: flex;
   align-items: flex-end;
   background-size: cover;
@@ -314,14 +333,22 @@
   box-shadow: var(--shadow-card);
 }
 .port-hero::before {
+  z-index: 1;
   content: '';
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(4, 16, 20, 0.92) 0%, rgba(4, 16, 20, 0.5) 45%, rgba(4, 16, 20, 0.1) 75%),
+    linear-gradient(90deg, rgba(4, 16, 20, 0.92) 0%, rgba(4, 16, 20, 0.48) 32%, rgba(4, 16, 20, 0.02) 55%),
     linear-gradient(0deg, rgba(4, 16, 20, 0.8), transparent 60%);
 }
-.port-hero-top { position: relative; padding: clamp(14px, 2vw, 22px); width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.port-hero-top { z-index:2; position: relative; padding: clamp(14px, 2vw, 22px); width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.harbour-screen { overflow-y:auto; }
+.harbour-screen .port-columns { flex:1 0 235px; }
+.harbour-nav { margin-top:10px; }
+.harbour-nav .nav-tabs { width:100%; }
+.harbour-nav .nav-tab { flex:1; }
+.port-hero-top > div { max-width:38%; }
+.port-hero .chip.dim { white-space:normal; }
 .port-hero h2 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); font-weight: 900; letter-spacing: 0.03em; }
 .port-hero .epithet { font-family: var(--font-prose); font-style: italic; color: var(--brass); font-size: 1.02rem; margin-top: 2px; }
 .port-hero .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -329,7 +356,7 @@
 .office-grid {
   margin-top: clamp(10px, 1.6vw, 18px);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
   gap: clamp(8px, 1.2vw, 14px);
   flex: none;
 }
@@ -546,14 +573,19 @@
   background: #fff3d0;
   box-shadow: 0 0 20px 8px rgba(255, 200, 120, 0.8);
   pointer-events: none;
-  animation: cannonShot 640ms var(--ease) forwards;
+  animation: cannonShot 440ms var(--ease) forwards;
 }
 @keyframes cannonShot {
   0% { transform: translateX(0) scale(1); opacity: 1; }
   80% { opacity: 1; }
-  100% { transform: translateX(var(--dx, 300px)) scale(0.5); opacity: 0; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.5); opacity: 0; }
 }
 
+.hull-change { position:absolute; z-index:4; pointer-events:none; border-radius:8px; padding:5px 10px; background:#091e28eb; transform:translateX(-50%); white-space:nowrap; }
+@media (prefers-reduced-motion:no-preference) {
+  .hull-change { animation: hull-feedback 1200ms ease-out forwards; }
+  @keyframes hull-feedback { 65% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-38px); } }
+}
 .battle-log {
   flex: none;
   min-height: 96px;
@@ -719,4 +751,16 @@
   border: 1px solid var(--line-soft);
   flex: none;
   box-shadow: var(--shadow-card);
+}
+
+/* Illustrated silhouettes share the same waterline across the fleet. */
+.vessel { display:block; max-width:100%; height:auto; }
+.passage-fleet { display:flex; align-items:flex-end; justify-content:center; gap:10px; margin:18px auto 12px; }
+.passage-fleet .vessel, .consort-option .vessel, .consort-top .vessel { min-width:0; }
+.consort-option .vessel, .consort-top .vessel { flex-shrink:0; }
+@media (max-width:640px) {
+  .consort-option, .consort-top { flex-wrap:wrap; }
+  .battle-sea .ship-group { min-width:0; flex:1; }
+  .battle-sea .ship-plate { min-width:0; width:100%; padding:6px; }
+  .battle-sea .ship-plate .name, .battle-sea .ship-plate .sub { flex-wrap:wrap; gap:3px 8px; }
 }

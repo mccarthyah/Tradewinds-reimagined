@@ -84,6 +84,16 @@ static func hbox(sep := 8) -> HBoxContainer:
 	h.add_theme_constant_override("separation", sep)
 	return h
 
+static func illustration(id: String, width: float, height: float) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = SeaTheme.texture("res://assets/art/illustrations/%s.svg" % id)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(width, height)
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
 static func spacer() -> Control:
 	var c := Control.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -91,6 +101,7 @@ static func spacer() -> Control:
 
 static func scroll(child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
+	s.follow_focus = true
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL

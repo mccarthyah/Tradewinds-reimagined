@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Test the trading rules and voyage screens
+        run: node --test tests/core.test.mjs tests/regression.test.mjs
       # --- Godot build -------------------------------------------------
       # godot/build/web/ is committed, so the deploy needs no engine and no
       # export templates. If it is ever missing (a fresh fork, a bad merge), the

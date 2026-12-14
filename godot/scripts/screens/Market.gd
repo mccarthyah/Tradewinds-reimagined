@@ -24,9 +24,10 @@ func refresh() -> void:
 	var title := Ui.vbox(-4)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(Ui.heading("The Public Market", 32))
-	title.add_child(Ui.label("%s  ·  %s" % [p.name, p.epithet], 18, SeaTheme.BRASS))
+	title.add_child(Ui.flow(p.name + "  ·  " + game.race_brief(), 16, SeaTheme.BRASS))
 	head.add_child(title)
 	var heat_pill := Ui.pill("Heat %d" % st.heat, SeaTheme.BAD if st.heat > 60 else SeaTheme.MUTED)
+	head.add_child(game.race_button())
 	head.add_child(heat_pill)
 	if p.faction == "free":
 		head.add_child(Ui.pill("No customs", SeaTheme.GOOD))
@@ -35,25 +36,11 @@ func refresh() -> void:
 		tog.pressed.connect(func(): show_contraband = not show_contraband; refresh())
 		head.add_child(tog)
 
-	# Header row
-	var grid := GridContainer.new()
-	grid.columns = 7
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 6)
-	for h in ["Good", "Tag", "Buy", "Sell", "Deal", "Stock", ""]:
-		var l := Ui.small(h.to_upper(), SeaTheme.BRASS_HI)
-		grid.add_child(l)
-	outer.add_child(grid)
-
-	var rows: VBoxContainer = VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 8)
-	grid.add_child(rows)
-	# A GridContainer won't take a VBox for the rows; wrap the whole thing instead.
-
-	# Rebuild as: header row + a scroll of rows.
-	outer.remove_child(grid)
-	grid.queue_free()
+	# Match the row cards’ inner margin.
 	var header := Ui.hbox(12)
+	var inset := Control.new()
+	inset.custom_minimum_size.x = 4
+	header.add_child(inset)
 	outer.add_child(header)
 	var widths := [190, 130, 96, 96, 110, 74]
 	var labels := ["Good", "Tag", "Buy", "Sell", "Deal", "Stock"]
@@ -85,15 +72,20 @@ func _row(st: GameState, g: Dictionary, widths: Array, illegal: bool) -> Control
 	card.add_child(row)
 
 	# Name + description
+	var cargo := Ui.hbox(9)
+	cargo.custom_minimum_size = Vector2(widths[0], 0)
+	cargo.add_child(Ui.illustration(g.id, 39, 39))
 	var namebox := Ui.vbox(-2)
-	namebox.custom_minimum_size = Vector2(widths[0], 0)
+	namebox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	namebox.add_child(Ui.label(g.name, 20, SeaTheme.PARCHMENT))
 	var owned := int(st.cargo.get(g.id, 0))
 	if owned > 0:
 		namebox.add_child(Ui.nowrap("Hold: %d" % owned, 16, SeaTheme.BRASS_HI))
-	row.add_child(namebox)
+	cargo.add_child(namebox)
+	row.add_child(cargo)
 
 	var tag := Ui.vbox(-2)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.custom_minimum_size = Vector2(widths[1], 0)
 	var tag_color := SeaTheme.BAD if illegal else SeaTheme.MUTED
 	tag.add_child(Ui.nowrap(str(g.tag), 16, tag_color))
@@ -112,6 +104,7 @@ func _row(st: GameState, g: Dictionary, widths: Array, illegal: bool) -> Control
 
 	var band := Economy.fair_band(st, st.port, g.id)
 	var deal := Ui.vbox(-2)
+	deal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	deal.custom_minimum_size = Vector2(widths[4], 0)
 	deal.add_child(Ui.nowrap(band.capitalize(), 17, Ui.band_color(band)))
 	var fair := Economy.fairness(st, st.port, g.id)
@@ -127,15 +120,19 @@ func _row(st: GameState, g: Dictionary, widths: Array, illegal: bool) -> Control
 	btns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	var can_buy := st.cargo_free() > 0 and st.money >= buy
-	var b1 := Ui.button("Buy")
+	var b1 := Ui.button("Max")
 	b1.disabled = not can_buy
 	b1.pressed.connect(func(): game.do_action(Actions.trade_buy(st, g.id, _max_affordable(st, g.id))))
 	btns.add_child(b1)
-	var b10 := Ui.button("×10")
-	b10.disabled = not can_buy
-	b10.pressed.connect(func(): game.do_action(Actions.trade_buy(st, g.id, 10)))
+	var amount := 10
+	for q in Exchange.races(st):
+		if q.from == st.port and q.good == g.id and not q.won and q.goal > q.aboard + q.sold and game.race_arrival(q) < q.due:
+			amount = int(q.goal - q.aboard - q.sold)
+	var b10 := Ui.button("×%d" % amount)
+	b10.disabled = not can_buy or amount > _max_affordable(st, g.id)
+	b10.pressed.connect(func(): game.do_action(Actions.trade_buy(st, g.id, amount)))
 	btns.add_child(b10)
-	var s_all := Ui.button("Sell")
+	var s_all := Ui.button("Sell all")
 	s_all.disabled = owned <= 0
 	s_all.pressed.connect(func(): game.do_action(Actions.trade_sell(st, g.id, owned)))
 	btns.add_child(s_all)

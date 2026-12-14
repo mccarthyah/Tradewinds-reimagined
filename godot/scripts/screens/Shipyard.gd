@@ -28,6 +28,12 @@ func refresh() -> void:
 	col.add_child(top)
 	var repairs := Ui.panel()
 	repairs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var flagship := Ui.vbox(2)
+	flagship.add_child(Ui.illustration(st.ship.id, 236, 142))
+	var vessel_name := Ui.display(st.ship_def().name, 19, SeaTheme.BRASS_HI)
+	vessel_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flagship.add_child(vessel_name)
+	top.add_child(flagship)
 	top.add_child(repairs)
 	var rc := Ui.vbox(8)
 	repairs.add_child(rc)
@@ -94,6 +100,7 @@ func refresh() -> void:
 		card.add_child(row)
 		var txt := Ui.vbox(-2)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(Ui.illustration(s.id, 158, 94))
 		txt.add_child(Ui.label("%s  ·  %s" % [s.name, s.klass], 20, SeaTheme.PARCHMENT))
 		txt.add_child(Ui.flow("Hull %d  ·  Guns %d  ·  Crew %d  ·  Hold %d  ·  %s kn  ·  upkeep %s/day" % [
 			s.hull, s.guns, s.crew, s.hold, str(s.speed), Ui.money(int(s.upkeep))], 16, SeaTheme.MUTED))
@@ -125,6 +132,7 @@ func refresh() -> void:
 		card.add_child(row)
 		var txt := Ui.vbox(-2)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(Ui.illustration(f.id, 100, 60))
 		txt.add_child(Ui.label("%s  ·  %s" % [f.name, d.name], 19, SeaTheme.PARCHMENT))
 		txt.add_child(Ui.small("Hull %d / %d  ·  +%d hold  ·  %d guns  ·  upkeep %s/day" % [
 			int(f.hull), int(f.max_hull), int(d.hold), int(d.guns), Ui.money(int(d.upkeep))], SeaTheme.MUTED))
@@ -146,6 +154,7 @@ func refresh() -> void:
 			card.add_child(row)
 			var txt := Ui.vbox(-2)
 			txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(Ui.illustration(d.id, 112, 68))
 			txt.add_child(Ui.label("%s  ·  %s" % [d.name, d.klass], 19, SeaTheme.PARCHMENT))
 			txt.add_child(Ui.flow("+%d hold  ·  %d guns  ·  hull %d  ·  upkeep %s/day  ·  %s" % [
 				int(d.hold), int(d.guns), int(d.hull), Ui.money(int(d.upkeep)), d.blurb], 16, SeaTheme.MUTED))

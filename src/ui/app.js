@@ -101,8 +101,14 @@ export function refresh() {
 
 export function save(quiet = false) {
   if (!G.state) return;
-  saveState(G.state);
-  if (!quiet) toast('Voyage recorded in the captain’s log.', 'gold');
+  try {
+    saveState(G.state);
+  } catch {
+    toast('Could not save this voyage. Check available storage.', 'bad');
+    return false;
+  }
+  if (!quiet) toast("Voyage recorded in the captain’s log.", 'gold');
+  return true;
 }
 
 export function loadGame() {
@@ -136,6 +142,10 @@ export function continueGame() {
     go('ending');
     return;
   }
+  const s = G.state;
+  if (s.battle || s.battleResultPending) return go('battle');
+  if (s.pendingVoyage && s.voyageEvent) return go('encounter');
+  if (s.pendingVoyage) return go('voyage');
   go('chart');
 }
 
@@ -238,7 +248,8 @@ export function triggerButtons(scope = modalRoot) {
 
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea, select')) return;
-  const choices = modalRoot.querySelectorAll('.modal-choice');
+  const scope = modalRoot.childElementCount ? modalRoot : app;
+  const choices = scope.querySelectorAll('.modal-choice');
   if (choices.length && /^[1-9]$/.test(e.key)) {
     const i = Number(e.key) - 1;
     if (choices[i]) choices[i].click();
@@ -268,7 +279,7 @@ export function boot() {
   // Auto-save on tab hide so a closed tab does not lose progress.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && G.state && !G.state.ending) {
-      saveState(G.state);
+      save(true);
     }
   });
 }

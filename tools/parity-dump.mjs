@@ -7,14 +7,15 @@
 // state's RNG is the same integer stream the Godot port implements, so the two
 // builds must land on identical numbers.
 import { writeFileSync } from 'node:fs';
+import { races } from '../src/core/exchange.js';
 import { GOODS } from '../src/data/goods.js';
 import { PORTS } from '../src/data/ports.js';
 import { SHIPS } from '../src/data/ships.js';
-import { newGame } from '../src/core/state.js';
+import { newGame, netWorth } from '../src/core/state.js';
 import { hashString, stateRandom } from '../src/core/rng.js';
 import { priceFor, buyPrice, sellPrice, stockFor, fairBand } from '../src/core/economy.js';
 import {
-  tradeBuy, travelCost, travelCostForShip, battleSetup, advanceDay,
+  battleAction, questTick, payContract, tradeSell, bankDeposit, tradeBuy, travelCost, travelCostForShip, battleSetup, advanceDay,
 } from '../src/core/actions.js';
 
 const SEED = 'parity-fixed-seed';
@@ -86,13 +87,6 @@ while (!b.over && guard < 40) {
   rounds.push({ round: b.round, playerHull: b.player.hull, enemyHull: b.enemy.hull });
   // Deterministic policy: broadside until the enemy is low, then board.
   const act = b.enemy.hull <= b.enemy.maxHull * 0.72 ? 'board' : 'broadside';
-  const res = (function () {
-    const st = s4;
-    // battleAction mutates b in place; imported lazily to keep the import list short
-    return st;
-  })();
-  void res;
-  const { battleAction } = await import('../src/core/actions.js');
   const out = battleAction(s4, act);
   if (out.done) break;
   guard += 1;
@@ -104,7 +98,53 @@ trace.battle.final = {
   rep: { ...s4.rep },
 };
 
+// Compare progression and prolonged battles as well as initial prices.
+trace.stories = {};
+trace.tactics = [];
+for (const [id, port] of [['mara', 'crescent'], ['idris', 'ketah'], ['seraphine', 'ironhold']]) {
+  const s = newGame(id);
+  s.port = port;
+  questTick(s);
+  s.money = 20000;
+  s.letters.push({ kind: 'passage' });
+  s.relics.push('saint_anchor');
+  questTick(s);
+  questTick(s);
+  if (id === 'mara') payContract(s);
+  trace.stories[id] = [s.stats.quests, s.quests[0].stage, s.money];
+  for (let seed = 1; seed <= 12; seed++) {
+    const st = newGame(id);
+    st.rng = seed;
+    const duel = battleSetup(st);
+    for (const action of ['broadside', 'manoeuvre', 'broadside', 'repair', 'broadside', 'board']) {
+      if (!st.battle) break;
+      battleAction(st, action);
+      trace.tactics.push([duel.player.hull, duel.enemy.hull, duel.player.crew, duel.enemy.crew,
+        duel.player.reload, duel.player.repairs, duel.player.advantage, duel.result]);
+    }
+  }
+}
+const customs = seededState('probe');
+customs.rng = 3;
+customs.cargo.ivory = 8;
+tradeSell(customs, 'ivory', 8);
+bankDeposit(customs, 1000);
+advanceDay(customs, 6);
+trace.accounts = [customs.money, customs.bank, netWorth(customs), customs.cargo.ivory || 0, customs.heat];
+
 // --- The RNG stream itself: 12 draws from a fixed seed.
+const race = seededState(SEED);
+tradeBuy(race, 'chandlery', 8);
+race.port = 'crescent';
+tradeSell(race, 'chandlery', 3);
+trace.exchange = [races(race)];
+tradeSell(race, 'chandlery', 5);
+trace.exchange.push(race.money, races(race));
+for (let i = 0; i < 8; i++) {
+  advanceDay(race, 10);
+  trace.exchange.push(races(race).map(q => [q, priceFor(race, q.from, q.good), stockFor(race, q.to, q.good)]));
+}
+
 const rs = seededState(SEED);
 trace.rng = Array.from({ length: 12 }, () => Math.round(stateRandom(rs) * 1e9) / 1e9);
 

@@ -32,13 +32,17 @@ The rules layer has no rendering dependency and is covered by a headless suite:
 godot --headless --path godot -s res://tests/smoke.gd
 ```
 
-It asserts 129 things: data integrity, deterministic pricing, the buy/sell
+The suite checks data integrity, deterministic pricing, the buy/sell
 spread, specialty and demand pricing, hold limits, contraband and heat, voyage
 timing, battle termination, ship purchase and hull sizing, every upgrade,
 consorts including the three-ship cap, the bank and loan limits, quest stages
-through to completion and reward, save round-tripping, every sea event and every
+through to completion and reward, isolated save round-tripping and recovery from a truncated file, every sea event and every
 choice resolving, and the three ending thresholds. Exits non-zero on any failure,
 so it is safe to put in CI.
+
+Use `godot --headless --path godot -s res://tests/journey.gd` to exercise
+the menus, restart a voyage, finish a battle and confirm retirement. The
+two suites use temporary slots under `res://.godot/` after import.
 
 ## Layout
 
@@ -46,7 +50,9 @@ so it is safe to put in CI.
 | --- | --- |
 | `scripts/Data.gd` | Every noun in the game: goods, ports, factions, hulls, upgrades, consorts, officers, relics, captains. |
 | `scripts/Rng.gd` | Deterministic PRNG, arithmetic-identical to the web build so a voyage replays the same. |
-| `scripts/Economy.gd` | Prices as a pure function of (seed, port, good, market epoch); fairness bands; best trades. |
+| `scripts/Economy.gd` | Seeded prices, available stock, fairness bands and trade recommendations. |
+| `scripts/Exchange.gd` | Merchant circuits, temporary shortages, eligible cargo and delivery awards. |
+| `scripts/SeaView.gd` | Animated harbour and battle views with hull feedback. |
 | `scripts/Actions.gd` | Every rule that changes the world: trading, time, voyages, battle, shipyard, bank, tavern, quests. |
 | `scripts/GameState.gd` | The voyage itself: construction, derived values, and JSON saves to `user://`. |
 | `scripts/SeaEvents.gd` | Ten voyage encounters with checks, effects and fights. |
@@ -64,13 +70,10 @@ so it is safe to put in CI.
   cannot set. The single-threaded build works on Pages as-is.
 - The UI is built in code rather than in `.tscn` files, which keeps the whole
   interface reviewable as diffs and avoids binary scene churn.
-- Saves go to `user://voyage.json`, which the web export backs with
-  `localStorage`.
-- `godot/build/` is ignored by git: the export is ~40 MB, almost all of it the
-  engine's wasm. CI builds it and `tools/build-site.mjs` lifts it into
-  `_site/godot/`.
+- Saves go to `user://voyage.json` with a rotating `.bak` file. The browser export uses Godot’s persistent virtual filesystem.
+- The web export under `godot/build/web/` is tracked. Rebuild it with Godot 4.7.2 after source changes. The static build copies it to `_site/godot/`.
 
 ## Keyboard
 
 `1`–`8` switch between the eight tabs, `C` chart, `M` market, `S` shipyard,
-`J` journal. Escape closes a modal.
+`J` journal. Use Tab to navigate controls and Enter to activate the focused control.

@@ -1,11 +1,12 @@
 // The public market: the heart of the game.
+import { raceBrief } from './exchange.js';
 import { PORTS_BY_ID, PORTS } from '../../data/ports.js';
 import { go, hud, navTabs, ticker, save, refresh, toast, G } from '../app.js';
 import { defineActions } from '../registry.js';
 import { escapeHtml, formatMoney, formatDate, shortDate } from '../../core/util.js';
 import { cargoUsed, cargoFree, capacityOf, captainStats } from '../../core/state.js';
-import { marketRows, EPOCH_DAYS, fairBand, fairness, sellPrice, isIllegalAt, marketEpoch } from '../../core/economy.js';
-import { tradeBuy, tradeSell, tradeMax } from '../../core/actions.js';
+import { marketRows, fairBand, fairness, sellPrice, isIllegalAt, marketEpoch } from '../../core/economy.js';
+import { questTick, tradeBuy, tradeSell, tradeMax } from '../../core/actions.js';
 import { goodIcon } from '../../art/svg.js';
 import { icon } from '../../art/icons.js';
 import { sfx } from '../audio.js';
@@ -28,7 +29,7 @@ export function renderMarket(root, G) {
         <div class="titles">
           <div class="eyebrow" style="margin-bottom:6px">${escapeHtml(port.name)} · ${escapeHtml(port.sea)}</div>
           <h2>The Public Market</h2>
-          <div class="sub">Prices hold for ${EPOCH_DAYS} days. Buy low, carry far, sell dear.</div>
+          ${raceBrief(s, true)}
         </div>
         <div class="screen-actions">
           ${navTabs('market')}
@@ -100,7 +101,7 @@ function marketCard(s, r) {
   const label = VERDICTS[band];
   return `<article class="market-card">
     <header>
-      <span class="glyph">${goodIcon(r.good.glyph, { size: 16 })}</span>
+      <span class="glyph">${goodIcon(r.good.glyph, { size: 27 })}</span>
       <div class="name">${escapeHtml(r.good.name)}${r.illegal ? ' <span class="tag" style="color:var(--coral-hi)">!</span>' : ''}</div>
       ${held ? `<span class="chip">${held} aboard</span>` : ''}
     </header>
@@ -140,7 +141,7 @@ function marketRow(s, r) {
   <tr class="${held ? 'in-hold' : ''}">
     <td>
       <div class="good-cell">
-        <span class="glyph">${goodIcon(r.good.glyph, { size: 18 })}</span>
+        <span class="glyph">${goodIcon(r.good.glyph, { size: 30 })}</span>
         <div>
           <div class="good-name">${escapeHtml(r.good.name)} ${r.illegal ? `<span class="tag" style="color:var(--coral-hi)">Contraband</span>` : `<span class="good-tag">${escapeHtml(r.good.tag)}</span>`}</div>
           <div class="good-tag">${escapeHtml(r.good.desc)}</div>
@@ -184,7 +185,7 @@ function bindArrows() {
 function doTrade(d, mode) {
   const s = G.state;
   let res;
-  if (mode === 'buy') res = tradeBuy(s, d.good, 1);
+  if (mode === 'buy') res = tradeBuy(s, d.good, Number(d.qty) || 1);
   else if (mode === 'buymax') {
     const rows = marketRows(s, s.port, { smuggle: true });
     const row = rows.find((r) => r.good.id === d.good);
@@ -199,6 +200,7 @@ function doTrade(d, mode) {
   toast(res.msg, res.caught ? 'bad' : 'good');
   if (mode.startsWith('sell')) sfx.sell();
   else sfx.coin();
+  questTick(s);
   save(true);
   refresh();
 }

@@ -245,7 +245,7 @@ static func _resolve_search(state: GameState) -> Array:
 		out.append("The searchers pass within a foot of the false bulkhead and do not see it. The medallion grows warm in your pocket. They leave, puzzled.")
 		state.heat = maxi(0, state.heat - 4)
 		return out
-	if roll_value < 0.4:
+	if state.money >= 250 and roll_value < 0.4:
 		out.append("The boarding party is thorough, bored, and open to a small gift. They file a report that describes your hold as \"cabbages, mostly\".")
 		state.money = maxi(0, state.money - 250)
 		state.adjust_rep({"crown": -2})

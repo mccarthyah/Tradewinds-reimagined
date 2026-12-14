@@ -1,4 +1,5 @@
 // Game state construction, persistence and derived values.
+import { newExchange, capCargo } from './exchange.js';
 import { CAPTAINS, CAPTAINS_BY_ID } from '../data/captains.js';
 import { SHIPS_BY_ID, CONSORTS_BY_ID } from '../data/ships.js';
 import { PORTS_BY_ID } from '../data/ports.js';
@@ -42,7 +43,7 @@ export function newGame(captainId) {
     officers: [],
     relics: [],
     port: 'gullhaven',
-    flags: {},
+    flags: { exchange: newExchange(1) },
     rep: { crown: 0, guild: 10, free: 0 },
     stamina: 100,
     maxStamina: 100,
@@ -121,9 +122,9 @@ function starterQuest(captainId) {
       giver: 'Mara Vell',
       desc: 'Your sister Iora was last seen at Port Crescent, keeping the Guild’s books. Find out who is holding her, and why the ledger’s pages end mid-sentence.',
       stages: [
-        { id: 'reach', text: 'Make port in Port Crescent and ask about Iora.', done: 0 },
-        { id: 'money', text: 'Amass 15,000 crowns to buy her contract.', done: 0, requireMoney: 15000 },
-        { id: 'freedom', text: 'Return to Port Crescent and pay the Guild.', done: 0 },
+        { kind: 'reach', port: 'crescent', text: 'Make port in Port Crescent and ask about Iora.', done: 0 },
+        { kind: 'money', text: 'Amass 15,000 crowns to buy her contract.', done: 0, requireMoney: 15000 },
+        { kind: 'payment', port: 'crescent', text: 'Pay the Guild 15,000 crowns at the Port Crescent office.', done: 0 },
       ],
       reward: { money: 2500, rep: { guild: 8 }, log: 'Iora is free. Somewhere behind her eyes, the sea is still counting.' },
     };
@@ -135,9 +136,9 @@ function starterQuest(captainId) {
       giver: 'Idris Kahal',
       desc: 'Your brother Kallu vanished collecting a debt on the Salt Guild’s behalf. The debt was never paid. Find out what became of him.',
       stages: [
-        { id: 'reach', text: 'Make port in Ketah Bazaar and ask the Free Captains.', done: 0 },
-        { id: 'relic', text: 'Recover a relic the Captain’s Court wants — any relic will do.', done: 0 },
-        { id: 'return', text: 'Return to Ketah Bazaar with the relic.', done: 0 },
+        { kind: 'reach', port: 'ketah', text: 'Make port in Ketah Bazaar and ask the Free Captains.', done: 0 },
+        { kind: 'relic', text: 'Recover a relic the Captain’s Court wants — any relic will do.', done: 0 },
+        { kind: 'reach', port: 'ketah', text: 'Return to Ketah Bazaar with the relic.', done: 0 },
       ],
       reward: { money: 1800, rep: { free: 12 }, log: 'The Captain’s Court tells you where Kallu went. You do not sleep that night.' },
     };
@@ -148,9 +149,9 @@ function starterQuest(captainId) {
     giver: 'Seraphine Quill',
     desc: 'Your father’s charts were sold to the Crown at Ironhold. Recover the survey that shows the safe channels east of the Far Shoals.',
     stages: [
-      { id: 'reach', text: 'Make port in Ironhold and find the Admiralty’s survey office.', done: 0 },
-      { id: 'papers', text: 'Obtain a letter of passage from the Governor’s office (or bribe the clerk).', done: 0 },
-      { id: 'return', text: 'Return to Ironhold and present it.', done: 0 },
+      { kind: 'reach', port: 'ironhold', text: 'Make port in Ironhold and find the Admiralty’s survey office.', done: 0 },
+      { kind: 'letter', text: 'Obtain a letter of passage from the Governor’s office (or bribe the clerk).', done: 0 },
+      { kind: 'reach', port: 'ironhold', text: 'Return to Ironhold and present it.', done: 0 },
     ],
     reward: { money: 2200, rep: { crown: 10 }, log: 'The survey is yours — and with it, a channel the Crown’s frigates cannot follow.' },
   };
@@ -171,6 +172,8 @@ export function loadState() {
     if (!parsed || parsed.version !== SAVE_VERSION) return null;
     parsed.stats.portsVisited = new Set(parsed.stats.portsVisited || []);
     // Guard against partial saves from older builds.
+    parsed.flags ??= {};
+    parsed.flags.exchange ??= newExchange(parsed.day);
     parsed.rumours = parsed.rumours || [];
     parsed.quests = parsed.quests || [];
     parsed.discovered = parsed.discovered || ['gullhaven'];
@@ -181,6 +184,20 @@ export function loadState() {
     parsed.ship.fleet = parsed.ship.fleet || [];
     // Consorts lost to older rules may not have a hull value any more.
     parsed.ship.fleet = parsed.ship.fleet.filter((f) => f && CONSORTS_BY_ID[f.id]);
+    // Older versions allowed accepting the same contract more than once.
+    const ids = new Set();
+    parsed.quests = parsed.quests.filter(q => {
+      if (!q.id) return true;
+      if (ids.has(q.id)) return false;
+      ids.add(q.id);
+      return true;
+    });
+    const story = parsed.quests.find(q => q.id === 'starter');
+    if (story) story.stages = starterQuest(parsed.captainId).stages;
+    // A serialized consort reference is a copy. Restore its identity after loading.
+    for (const c of parsed.battle?.player?.consorts || []) {
+      c.ref = parsed.ship.fleet.find(f => f.name === c.name);
+    }
     return parsed;
   } catch {
     return null;
@@ -226,8 +243,7 @@ export function cargoFree(state) {
 
 export function fleetPower(state) {
   const s = shipDef(state);
-  const upgradeGuns = state.ship.upgrades.includes('longnines') ? 3 : 0;
-  return Math.round((state.ship.guns + upgradeGuns) * (s.hull / 62) * (state.ship.hull / state.ship.maxHull));
+  return Math.round(state.ship.guns * (s.hull / 62) * (state.ship.hull / state.ship.maxHull));
 }
 
 export function upkeepPerDay(state) {
@@ -244,7 +260,7 @@ export function convoyDrag(state) {
 
 export function netWorth(state) {
   const cargoValue = Object.entries(state.cargo).reduce((s, [id, qty]) => s + qty * 40, 0);
-  return state.money + cargoValue - state.debt;
+  return state.money + Math.floor(state.bank || 0) + cargoValue - state.debt;
 }
 
 export function captainStats(state) {
@@ -294,6 +310,7 @@ export function addLog(state, text, kind = 'info') {
 export function addCargo(state, goodId, qty) {
   state.cargo[goodId] = (state.cargo[goodId] || 0) + qty;
   if (state.cargo[goodId] <= 0) delete state.cargo[goodId];
+  if (qty < 0) capCargo(state, goodId, state.cargo[goodId] || 0);
 }
 
 export function adjustRep(state, changes) {

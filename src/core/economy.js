@@ -1,6 +1,6 @@
 // Market simulation.
-// Prices are a pure function of (seed, port, good, market epoch) so they are
-// reproducible from a save file. Rumours in the state can nudge a market.
+// Seeded prices and stock also reflect the current races, rumours and crew.
+import { marketShift } from './exchange.js';
 import { GOODS, GOODS_BY_ID } from '../data/goods.js';
 import { PORTS_BY_ID } from '../data/ports.js';
 import { hashString, mulberry32 } from './rng.js';
@@ -40,6 +40,7 @@ export function priceFor(state, portId, goodId, day = state.day) {
   const epoch = marketEpoch(day);
   let mult = portFactor(port, good) * goodNoise(state.seed, portId, goodId, epoch) * seasonWave(state.seed, portId, goodId, day);
 
+  mult *= 1 + marketShift(state, portId, goodId, day) / 100;
   // Rumours shift prices for a limited window.
   for (const r of state.rumours || []) {
     if (r.port === portId && r.good === goodId && r.until >= day) {
@@ -131,7 +132,8 @@ export function stockFor(state, portId, goodId) {
   const h = hashString(`${state.seed}|stock|${portId}|${goodId}|${marketEpoch(state.day)}`);
   const r = mulberry32(h)();
   const base = 30 + Math.floor(r * 90);
-  return base;
+  const shift = marketShift(state, portId, goodId);
+  return Math.floor(base * (shift < 0 ? 1.5 : shift > 0 ? 0.6 : 1));
 }
 
 // Rank the best opportunities right now (used by the "Market Whispers" panel
@@ -141,6 +143,7 @@ export function bestTrades(state, fromPortId, limit = 3) {
   for (const target of Object.values(PORTS_BY_ID)) {
     if (target.id === fromPortId) continue;
     for (const good of GOODS) {
+      if (isIllegalAt(PORTS_BY_ID[fromPortId], good) || isIllegalAt(target, good)) continue;
       const buy = buyPrice(state, fromPortId, good.id);
       const sell = sellPrice(state, target.id, good.id);
       const margin = sell - buy;

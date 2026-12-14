@@ -16,7 +16,7 @@ export function renderEncounter(root, G) {
     go('chart');
     return;
   }
-  G.outcome = G.outcome || null;
+  s.outcome = s.outcome || null;
   root.innerHTML = `
   ${hud(s, 'chart')}
   <div class="stage">
@@ -30,11 +30,11 @@ export function renderEncounter(root, G) {
       <div class="screen-scroll" style="display:flex;justify-content:center">
         <div class="panel panel-pad sail-fade" style="width:min(780px,100%);align-self:start">
           <p class="prose" style="font-size:1.1rem">${escapeHtml(ev.text)}</p>
-          ${G.outcome
-            ? `<div class="modal-outcome" style="margin-top:20px">${G.outcome}</div>
+          ${s.outcome
+            ? `<div class="modal-outcome" style="margin-top:20px">${escapeHtml(s.outcome)}</div>
                <div class="modal-foot">
-                 ${G.outcomeFight ? `<button class="btn btn-coral" data-action="encounter-fight">Beat to Quarters</button>` : ''}
-                 ${!G.outcomeFight ? `<button class="btn btn-primary" data-action="encounter-done">Make Harbour</button>` : ''}
+                 ${s.outcomeFight ? `<button class="btn btn-coral" data-action="encounter-fight">Beat to Quarters</button>` : ''}
+                 ${!s.outcomeFight ? `<button class="btn btn-primary" data-action="encounter-done">Make Harbour</button>` : ''}
                </div>`
             : `<div class="modal-choices" style="margin-top:22px">
                  ${ev.choices.map((c, i) => `
@@ -44,7 +44,7 @@ export function renderEncounter(root, G) {
                      ${c.fight ? `<span class="hint">Leads to ship-to-ship battle.</span>` : ''}
                    </button>`).join('')}
                </div>`}
-          ${!G.outcome ? `<p class="tiny muted center" style="margin-top:16px">Press ${'1'}–${ev.choices.length} to choose.</p>` : ''}
+          ${!s.outcome ? `<p class="tiny muted center" style="margin-top:16px">Press ${'1'}–${ev.choices.length} to choose.</p>` : ''}
         </div>
       </div>
     </div>
@@ -58,21 +58,18 @@ defineActions({
     const choice = ev.choices[Number(d.i)];
     const res = resolveEventChoice(s, ev, choice);
     if (res.success !== undefined) sfx[res.success ? 'coin' : 'hit']();
+    s.outcome = res.text;
+    s.outcomeFight = res.fight || null;
     save(true);
-    G.outcome = res.text;
-    if (res.fight) {
-      // Offer the fight
-      G.outcomeFight = res.fight;
-      refresh();
-      return;
-    }
     refresh();
   },
   'encounter-fight': () => {
     const s = G.state;
-    const fight = G.outcomeFight;
-    G.outcomeFight = null;
-    G.outcome = null;
+    const fight = s.outcomeFight;
+    s.outcomeFight = null;
+    s.outcome = null;
+    s.pendingVoyage.event = null;
+    s.voyageEvent = null;
     battleSetup(s, fight.kind, fight.strength);
     save(true);
     go('battle');
@@ -80,8 +77,8 @@ defineActions({
   'encounter-done': () => {
     const s = G.state;
     const voyage = s.pendingVoyage;
-    G.outcome = null;
-    G.outcomeFight = null;
+    s.outcome = null;
+    s.outcomeFight = null;
     if (voyage) {
       arriveAt(s, voyage.to);
       s.hazardResolved = false;

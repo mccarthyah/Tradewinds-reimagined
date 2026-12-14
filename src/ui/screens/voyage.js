@@ -28,9 +28,9 @@ export function renderVoyage(root, G) {
       <div class="panel panel-pad" style="width:min(760px,100%);text-align:center">
         <div class="eyebrow" style="margin-bottom:12px">At Sea</div>
         <h2 style="font-size:clamp(1.5rem,3vw,2.2rem);font-weight:900">${escapeHtml(from.name)} <span style="color:var(--brass)">→</span> ${escapeHtml(to.name)}</h2>
-        <div style="margin:20px auto 8px;display:flex;justify-content:center;gap:90px;align-items:flex-end">
-          <div class="row" style="gap:20px;opacity:.5">${shipSilhouette('sloop', { width: 120, color: '#8fa39b' })}</div>
-          <div class="row" style="gap:20px;opacity:.9">${shipSilhouette(s.ship.id, { width: 170, color: '#d9c48c' })}</div>
+        <div class="passage-fleet">
+          ${(s.ship.fleet || []).map(f => shipSilhouette(f.id, { width: 87 })).join('')}
+          ${shipSilhouette(s.ship.id, { width: 192 })}
         </div>
         <div class="voyage-track" aria-hidden="true">
           ${Array.from({ length: Math.min(12, voyage.days) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}
@@ -64,11 +64,13 @@ defineActions({
       const fight = s.pendingFight;
       s.pendingFight = null;
       battleSetup(s, fight.kind, fight.strength);
+      save(true);
       go('battle');
       return;
     }
     if (voyage.event) {
       s.voyageEvent = voyage.event;
+      save(true);
       go('encounter');
       return;
     }

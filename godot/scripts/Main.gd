@@ -29,6 +29,8 @@ const TABS := [
 ]
 
 var state: GameState = null
+var save_path := GameState.SAVE_PATH
+var focus_before_modal: Control
 var tab := "chart"
 var modal_open := false
 
@@ -120,17 +122,19 @@ func _show_title() -> void:
 	t.game = self
 	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title_layer.add_child(t)
+	modal_layer.move_to_front()
 
 
 func start_game(captain_id: String) -> void:
+	tab = "chart"
 	state = GameState.new_voyage(captain_id)
 	_enter_game()
 
 
 func continue_game() -> void:
-	var loaded := GameState.load_game()
+	var loaded := GameState.load_game(save_path)
 	if loaded == null:
-		toast("That voyage could not be read. Starting a new one.")
+		toast("That voyage could not be read.")
 		return
 	state = loaded
 	_enter_game()
@@ -148,13 +152,18 @@ func _enter_game() -> void:
 		s.queue_free()
 	screens.clear()
 	_register_screens()
-	go(tab)
-	_autosave()
-	# A voyage in progress may be mid-battle when the save was written; the
-	# battle state is intentionally not persisted, so just carry on in port.
+	if state.ending != null:
+		go("career")
+		_show_ending()
+		return
+	if state.pending_voyage != null:
+		go("chart")
+		_resume_voyage()
+		return
 	if not state.quests.is_empty():
 		Actions.quest_tick(state)
-	_refresh_header()
+	go(tab)
+	_autosave()
 
 
 func _register_screens() -> void:
@@ -183,7 +192,7 @@ func _build_tabs() -> void:
 		var b := Button.new()
 		b.text = t.label
 		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", SeaTheme.display_font())
 		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(go.bind(t.id))
@@ -203,6 +212,7 @@ func go(id: String) -> void:
 		screens[sid].visible = (sid == id)
 	if screens.has(id):
 		screens[id].refresh()
+		tab_bar.get_child(screens.keys().find(id)).grab_focus()
 	_refresh_header()
 
 
@@ -254,8 +264,8 @@ func _refresh_header() -> void:
 
 func _stat_block(caption: String, value: String, color: Color) -> Control:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", -6)
-	var cap := Ui.nowrap(caption.to_upper(), 11, SeaTheme.MUTED.darkened(0.1))
+	v.add_theme_constant_override("separation", -3)
+	var cap := Ui.nowrap(caption.to_upper(), 14, SeaTheme.MUTED)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(cap)
 	var val := Ui.nowrap(value, 20, color)
@@ -267,7 +277,153 @@ func _stat_block(caption: String, value: String, color: Color) -> Control:
 
 # --- Modal plumbing ------------------------------------------------------
 
+func confirm_action(title: String, message: String, confirm: Callable) -> void:
+	var panel := modal_panel()
+	var body := Ui.vbox(14)
+	panel.add_child(body)
+	body.add_child(Ui.heading(title))
+	body.add_child(Ui.prose(message))
+	var row := Ui.hbox(12)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	body.add_child(row)
+	var cancel := Ui.button("Cancel")
+	cancel.pressed.connect(close_modal)
+	row.add_child(cancel)
+	var accept := Ui.button("Confirm", true)
+	accept.pressed.connect(func():
+		close_modal()
+		confirm.call())
+	row.add_child(accept)
+	show_modal(panel)
+
+
+func retire() -> void:
+	if state.net_worth() < 100000 or state.ending != null:
+		return
+	state.ending = Actions.determine_ending(state)
+	state.ending.worth = state.net_worth()
+	state.ending.day = state.day
+	state.add_log("Retired as %s." % state.ending.title, "quest")
+	_autosave()
+	_show_ending()
+
+
+func _show_ending() -> void:
+	var panel := modal_panel(720)
+	var body := Ui.vbox(16)
+	panel.add_child(body)
+	body.add_child(Ui.heading(state.ending.title, 30))
+	var tales := {
+		"legend": "Twelve harbours fly your colours. Even the Crown leaves a berth open in case you change your mind.",
+		"baron": "You own the finest house above the harbour. The first ship you bought still has pride of place on the mantel.",
+		"retired": "The ledger balances at last. On windy mornings you still catch yourself checking the tide."
+	}
+	body.add_child(Ui.prose(tales[state.ending.key]))
+	body.add_child(Ui.display("%s · %s" % [state.captain.name, Ui.money(state.ending.worth)], 24))
+	body.add_child(Ui.small("Day %d · %d battles won · %d errands completed" % [state.day, state.stats.battles_won, state.stats.quests]))
+	var resume := Ui.button("Keep sailing", true)
+	resume.pressed.connect(func():
+		close_modal()
+		state.ending = null
+		go("chart")
+		_autosave())
+	body.add_child(resume)
+	var home := Ui.button("Return to title")
+	home.pressed.connect(func():
+		close_modal()
+		state = null
+		title_layer.visible = true
+		_show_title())
+	body.add_child(home)
+	show_modal(panel)
+
+
+func race_button() -> Button:
+	var button := Ui.button("Merchant races")
+	button.pressed.connect(show_races)
+	return button
+
+
+func race_arrival(q: Dictionary) -> int:
+	var start: String = q.from if q.aboard + q.sold < q.goal else state.port
+	var eta: int = state.day
+	if state.port != start:
+		eta += int(Actions.travel_cost_for_ship(state, start).days)
+	if start != q.to:
+		eta += int(Actions.travel_cost_for_ship(state, q.to, start).days)
+	return eta
+
+
+func race_brief() -> String:
+	var active := {}
+	var late := false
+	for q in Exchange.races(state):
+		if q.won:
+			continue
+		if race_arrival(q) >= q.due:
+			late = true
+			continue
+		if state.port == q.from or state.port == q.to:
+			active = q
+			break
+		if active.is_empty() or q.aboard > 0:
+			active = q
+	if active.is_empty():
+		return "No delivery in reach at current speed." if late else "All races won. Awaiting new departures."
+	var buy := int(active.goal - active.sold - active.aboard)
+	return "%s %d %s at %s · before day %d · +%d cr" % [
+		"Buy" if buy > 0 else "Sell", buy if buy > 0 else active.goal - active.sold,
+		Data.good(active.good).name, Data.port(active.from if buy > 0 else active.to).name, active.due, active.prize]
+
+
+func _race_port(id: String) -> void:
+	close_modal()
+	if state.port == id:
+		go("market")
+	else:
+		screens.chart.selected = id
+		go("chart")
+
+
+func show_races() -> void:
+	var panel := modal_panel(850)
+	var body := Ui.vbox(10)
+	panel.add_child(body)
+	body.add_child(Ui.heading("Merchant races  ·  Day %d" % state.day, 28))
+	body.add_child(Ui.small("Buy at the first port and sell at the second. Partial deliveries count. The first ship to finish ends the shortage."))
+	var list := Ui.vbox(7)
+	var scroll := Ui.scroll(list)
+	scroll.custom_minimum_size.y = 480
+	body.add_child(scroll)
+	for q in Exchange.races(state):
+		list.add_child(Ui.line())
+		list.add_child(Ui.display("%s  ·  %s     /     %d won, %d missed" % [q.name, q.ship, q.wins, q.losses], 21))
+		if q.won:
+			list.add_child(Ui.small("You won %d cr. Next departure on day %d." % [q.prize, q.due]))
+			continue
+		var eta := race_arrival(q)
+		var timing := "Too late at current speed" if eta >= q.due else "Expected arrival"
+		list.add_child(Ui.flow("%s in %s.  %s · day %d" % [q.headline, Data.port(q.to).name, timing, eta],
+			16, SeaTheme.CORAL_HI if eta >= q.due else SeaTheme.MUTED))
+		list.add_child(Ui.label("%d × %s  ·  %d aboard  ·  %d/%d delivered  ·  sell before day %d  ·  +%d cr" % [
+			q.goal, Data.good(q.good).name, q.aboard, q.sold, q.goal, q.due, q.prize], 18, SeaTheme.BRASS))
+		var row := Ui.hbox(12)
+		list.add_child(row)
+		for id in [q.from, q.to]:
+			var deal := "Buy -%d%%" % q.discount if id == q.from else "Sell +%d%%" % q.premium
+			var btn := Ui.button("%s · %s (%s)" % [deal, Data.port(id).name, "market" if id == state.port else "chart"])
+			btn.pressed.connect(_race_port.bind(id))
+			row.add_child(btn)
+	var done := Ui.button("Close")
+	done.pressed.connect(close_modal)
+	body.add_child(done)
+	show_modal(panel)
+
+
 func show_modal(node: Control) -> void:
+	focus_before_modal = get_viewport().gui_get_focus_owner()
+	for layer in [tab_bar, content, title_layer]:
+		layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	modal_open = true
 	modal_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	var shade := ColorRect.new()
@@ -278,13 +434,22 @@ func show_modal(node: Control) -> void:
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.add_child(node)
 	modal_layer.add_child(centre)
+	for btn in node.find_children("*", "Button", true, false):
+		if not btn.disabled:
+			btn.grab_focus()
+			break
 
 
 func close_modal() -> void:
 	modal_open = false
 	modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c in modal_layer.get_children():
+		c.hide()
 		c.queue_free()
+	for layer in [tab_bar, content, title_layer]:
+		layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	if is_instance_valid(focus_before_modal) and focus_before_modal.is_visible_in_tree():
+		focus_before_modal.grab_focus()
 
 
 func modal_panel(min_width := 620) -> PanelContainer:
@@ -313,8 +478,8 @@ func result_toast(res: Dictionary) -> void:
 
 
 func _autosave() -> void:
-	if state != null:
-		state.save()
+	if state != null and not state.save(save_path):
+		toast("Could not save this voyage. Check available storage.", false)
 
 
 ## Keyboard shortcuts, the way a sailing captain would want them: number
@@ -394,26 +559,42 @@ func _do_voyage(port_id: String) -> void:
 	var hazard_lines := []
 	if card.hazard != "nothing":
 		hazard_lines = Actions.apply_hazard(state, card.hazard)
-	var pending_fight = state.flags.get("pending_fight", null)
+	card.lines = hazard_lines
+	card.fight = state.flags.get("pending_fight", null)
 	state.flags.erase("pending_fight")
+	card.phase = "passage"
+	_refresh_header()
+	_autosave()
+	_resume_voyage()
 
-	var after := func():
-		if card.event != null:
+
+# Persist choices and the current phase, never callbacks or controls.
+func _resume_voyage() -> void:
+	var card: Dictionary = state.pending_voyage
+	match card.get("phase", "passage"):
+		"battle":
+			_show_battle(state.battle, _after_battle)
+		"result":
+			_show_result(card.result)
+		"event":
 			_show_event(card.event)
-		else:
-			_arrive(port_id)
+		"outcome":
+			_show_outcome(card.outcome)
+		_:
+			_show_voyage_card(card.hazard, card.get("lines", []))
 
-	if pending_fight != null:
-		_show_voyage_card(card.hazard, hazard_lines, func():
-			start_battle(str(pending_fight.kind), float(pending_fight.strength), after))
-	elif card.event != null:
-		_show_voyage_card(card.hazard, hazard_lines, func():
-			_show_event(card.event))
+
+func _after_battle() -> void:
+	var card: Dictionary = state.pending_voyage
+	if card.event != null:
+		card.phase = "event"
+		_autosave()
+		_show_event(card.event)
 	else:
-		_show_voyage_card(card.hazard, hazard_lines, after, port_id)
+		_arrive(card.to)
 
 
-func _show_voyage_card(hazard: String, lines: Array, on_continue: Callable, arriving: String = "") -> void:
+func _show_voyage_card(hazard: String, lines: Array) -> void:
 	var panel := modal_panel(660)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
@@ -424,6 +605,12 @@ func _show_voyage_card(hazard: String, lines: Array, on_continue: Callable, arri
 		"flotsam": "Flotsam", "fog": "Fog Bank",
 	}
 	body.add_child(SeaTheme.heading(str(titles.get(hazard, "At Sea")), 28))
+	var formation := Ui.hbox(6)
+	formation.alignment = BoxContainer.ALIGNMENT_CENTER
+	for escort in state.fleet_ships():
+		formation.add_child(Ui.illustration(escort.id, 100, 60))
+	formation.add_child(Ui.illustration(state.ship.id, 190, 114))
+	body.add_child(formation)
 	for line in lines:
 		body.add_child(Ui.prose(str(line)))
 	if lines.is_empty():
@@ -435,7 +622,12 @@ func _show_voyage_card(hazard: String, lines: Array, on_continue: Callable, arri
 	var btn := Ui.button("Carry on", true)
 	btn.pressed.connect(func():
 		close_modal()
-		on_continue.call())
+		var fight = state.pending_voyage.get("fight")
+		if fight != null:
+			state.pending_voyage.fight = null
+			start_battle(fight.kind, fight.strength, _after_battle)
+		else:
+			_after_battle())
 	row.add_child(btn)
 	show_modal(panel)
 
@@ -468,6 +660,14 @@ func _show_event(event_id: String) -> void:
 
 func _resolve_event(event_id: String, choice_id: String) -> void:
 	var res := SeaEvents.resolve(state, event_id, choice_id)
+	state.pending_voyage.event = null
+	state.pending_voyage.phase = "outcome"
+	state.pending_voyage.outcome = res
+	_autosave()
+	_show_outcome(res)
+
+
+func _show_outcome(res: Dictionary) -> void:
 	_refresh_header()
 	var panel := modal_panel(700)
 	var body := VBoxContainer.new()
@@ -486,7 +686,7 @@ func _resolve_event(event_id: String, choice_id: String) -> void:
 	btn.pressed.connect(func():
 		close_modal()
 		if fight != null:
-			start_battle(str(fight.kind), float(fight.strength), func(): _arrive(_target_port()))
+			start_battle(str(fight.kind), float(fight.strength), _after_battle)
 		else:
 			_arrive(_target_port()))
 	row.add_child(btn)
@@ -516,6 +716,29 @@ func _arrive(port_id: String) -> void:
 
 func start_battle(kind: String, strength: float, on_end: Callable) -> void:
 	var b := Actions.battle_setup(state, kind, strength)
+	if state.pending_voyage != null:
+		state.pending_voyage.phase = "battle"
+		_autosave()
+	_show_battle(b, on_end)
+
+
+func _show_result(result: Dictionary) -> void:
+	var panel := modal_panel(640)
+	var body := Ui.vbox(12)
+	panel.add_child(body)
+	var titles := {"victory": "Victory", "surrender": "Colours struck", "drawn": "Disengaged", "defeat": "Defeat"}
+	body.add_child(Ui.heading(titles[result.key]))
+	for line in result.lines:
+		body.add_child(Ui.prose(line))
+	var away := Ui.button("Secure the ship", true)
+	away.pressed.connect(func():
+		close_modal()
+		_after_battle())
+	body.add_child(away)
+	show_modal(panel)
+
+
+func _show_battle(b: Dictionary, on_end: Callable) -> void:
 	var panel := modal_panel(900)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
@@ -524,8 +747,10 @@ func start_battle(kind: String, strength: float, on_end: Callable) -> void:
 	var title := SeaTheme.heading("Beat to Quarters", 30, SeaTheme.CORAL_HI)
 	body.add_child(title)
 	var sub := Ui.label("A %s runs out her guns. The wind is %s." % [
-		"patrol cutter" if kind == "crown" else "raider", str(b.wind)], 19, SeaTheme.BRASS)
+		"patrol cutter" if b.kind == "crown" else "raider", str(b.wind)], 19, SeaTheme.BRASS)
 	body.add_child(sub)
+	var view := preload("res://scripts/SeaView.gd").new("", state.day, b.kind, state.ship.id)
+	body.add_child(view)
 
 	var bars := HBoxContainer.new()
 	bars.add_theme_constant_override("separation", 26)
@@ -539,13 +764,16 @@ func start_battle(kind: String, strength: float, on_end: Callable) -> void:
 	# RichTextLabel with fit_content fights the layout when rows are added.
 	var log_scroll := ScrollContainer.new()
 	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	log_scroll.custom_minimum_size = Vector2(0, 148)
+	log_scroll.custom_minimum_size = Vector2(0, 110)
 	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(log_scroll)
 	var logbox := Ui.vbox(3)
 	logbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_scroll.add_child(logbox)
 	_push_log(logbox, "Action stations. %s is closing." % b.enemy.name)
+	for line in b.log.slice(-8):
+		_push_log(logbox, line)
+	body.add_child(Ui.small("Each action reloads your ship. Manoeuvre for a chance at +30% damage. Two repairs per battle."))
 
 	body.add_child(Ui.line())
 	var actions := HBoxContainer.new()
@@ -553,15 +781,31 @@ func start_battle(kind: String, strength: float, on_end: Callable) -> void:
 	body.add_child(actions)
 	var action_buttons := {}
 	for a in [["broadside", "Fire broadside"], ["manoeuvre", "Manoeuvre"], ["board", "Board her"],
-			["repair", "Repair damage"], ["surrender", "Strike colours"]]:
+			["repair", "Repair (2)"], ["surrender", "Strike colours"]]:
 		var btn := Ui.button(a[1])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(func():
+			var before := Vector2i(b.player.hull, b.enemy.hull)
+			var shot: bool = a[0] == "broadside" and not b.player.reload
 			var res := Actions.battle_action(state, a[0])
+			view.impact(int(b.player.hull) - before.x, int(b.enemy.hull) - before.y, shot)
 			for line in res.events:
 				_push_log(logbox, str(line))
+			var fire: Button = action_buttons.broadside
+			fire.text = "Reload" if b.player.reload else ("Fire +30%" if b.player.advantage else "Fire broadside")
+			action_buttons.repair.text = "Repair (%d)" % b.player.repairs
+			action_buttons.repair.disabled = b.player.repairs == 0 or b.player.hull == b.player.max_hull
 			_refresh_battle(you, foe, b)
 			_refresh_header()
+			if state.pending_voyage != null:
+				if res.done:
+					state.pending_voyage.phase = "result"
+					state.pending_voyage.result = {"key": b.result, "lines": res.events}
+				_autosave()
+			if res.done and state.pending_voyage != null:
+				close_modal()
+				_show_result(state.pending_voyage.result)
+				return
 			if res.done:
 				for key in action_buttons:
 					action_buttons[key].disabled = true
@@ -574,7 +818,13 @@ func start_battle(kind: String, strength: float, on_end: Callable) -> void:
 					state.clamp_all()
 					on_end.call()
 					_autosave())
-				wrap.add_child(away))
+				wrap.add_child(away)
+				away.grab_focus())
+		if a[0] == "broadside":
+			btn.text = "Reload" if b.player.reload else ("Fire +30%" if b.player.advantage else "Fire broadside")
+		if a[0] == "repair":
+			btn.text = "Repair (%d)" % b.player.repairs
+			btn.disabled = b.player.repairs == 0 or b.player.hull == b.player.max_hull
 		action_buttons[a[0]] = btn
 		actions.add_child(btn)
 	show_modal(panel)
@@ -585,7 +835,7 @@ func _combatant_block(who: Dictionary, caption: String, accent: Color) -> Contro
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 4)
 	box.add_child(Ui.label(caption, 22, accent, SeaTheme.display_font()))
-	box.add_child(Ui.small("Guns %d  ·  Crew %d" % [who.guns, who.crew], SeaTheme.MUTED))
+	box.add_child(Ui.small("Guns %d" % who.guns, SeaTheme.MUTED))
 	var hull := ProgressBar.new()
 	hull.max_value = 100
 	hull.value = 100.0 * int(who.hull) / maxf(1.0, float(who.max_hull))
@@ -597,7 +847,7 @@ func _combatant_block(who: Dictionary, caption: String, accent: Color) -> Contro
 	hull.add_theme_stylebox_override("fill", fill)
 	box.add_child(hull)
 	box.set_meta("hull_bar", hull)
-	box.set_meta("hull_label", Ui.small("Hull %d / %d" % [who.hull, who.max_hull], SeaTheme.PARCHMENT_DIM))
+	box.set_meta("hull_label", Ui.small("Hull %d / %d  ·  Crew %d" % [who.hull, who.max_hull, who.crew], SeaTheme.PARCHMENT_DIM))
 	box.add_child(box.get_meta("hull_label"))
 	return box
 
@@ -628,6 +878,8 @@ func _push_log(box: VBoxContainer, line: String) -> void:
 
 func do_action(res: Dictionary) -> void:
 	result_toast(res)
+	if res.get("ok", false):
+		Actions.quest_tick(state)
 	refresh_all()
 
 

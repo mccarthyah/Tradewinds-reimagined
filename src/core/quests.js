@@ -92,11 +92,15 @@ export function courtOffersFor(state, portId) {
     const goods = ['cocoa', 'spice', 'rum', 'salt', 'tea'];
     const good = goods[(seed * 2) % goods.length];
     const targets = PORTS.filter((p) => p.id !== portId && p.demand.includes(good));
-    const target = targets.length ? targets[seed % targets.length] : PORTS.find((p) => p.demand.includes(good));
+    const target = targets[seed % targets.length];
     if (target) offers.push({ id: 'delivery', type: 'delivery', title: `The Guild’s Cargo`, good, qty: 6 + (seed % 4), target: target.id, reward: 1400 });
   }
   if ((seed + 2) % 3 === 0) offers.push({ id: 'hunt', type: 'hunt', title: 'The Freebooter Bounty', reward: 1800 });
   if ((seed + 3) % 4 === 0) offers.push({ id: 'chart', type: 'chart', title: 'The Survey Contract', reward: 1100 });
   if (!offers.length) offers.push({ id: 'chart', type: 'chart', title: 'The Survey Contract', reward: 1100 });
-  return offers;
+  return offers.filter(offer => {
+    const candidate = buildQuestFromOffer(state, offer);
+    return !state.quests.some(q => q.id === candidate.id ||
+      (!q.done && q.id.split('_')[0] === candidate.id.split('_')[0]));
+  });
 }

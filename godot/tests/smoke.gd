@@ -168,16 +168,19 @@ func run_all() -> void:
 	Actions.quest_tick(q)
 	check(int(quest.stage) == 2, "amassing 15,000 crowns advances stage two")
 	Actions.quest_tick(q)
-	check(int(quest.get("done", 0)) == 1, "quest completes on return")
-	check(q.money > 20000, "quest pays a reward")
+	check(not quest.get("done", false), "return requires explicit payment")
+	check(Actions.pay_contract(q).ok and q.money == 7500, "pay 15,000 and receive 2,500 once")
+	check(not Actions.pay_contract(q).ok, "cannot pay twice")
 
 	# --- Save round-trip
 	var s := GameState.new_voyage("seraphine")
 	s.add_cargo("silk", 7)
 	s.money = 4321
 	s.day = 12
-	check(s.save(), "save writes to disk")
-	var loaded := GameState.load_game()
+	var test_path := "res://.godot/voyage-test-%d.json" % OS.get_process_id()
+	s.rng.next()
+	check(s.save(test_path), "save writes to isolated slot")
+	var loaded := GameState.load_game(test_path)
 	check(loaded != null, "save reads back")
 	if loaded != null:
 		check(loaded.money == 4321, "money survives the round trip")
@@ -186,7 +189,16 @@ func run_all() -> void:
 		check(loaded.captain_id == "seraphine", "captain survives the round trip")
 		check(loaded.seed_str == s.seed_str, "seed survives, so markets do too")
 		check(loaded.rng_seed == s.rng_seed, "rng state survives")
-	GameState.clear_save()
+		check(loaded.rng.next() == s.rng.next(), "next draw survives reload")
+	s.money = 100
+	check(s.save(test_path), "second save rotates backup")
+	var damaged := FileAccess.open(test_path, FileAccess.WRITE)
+	if damaged != null:
+		damaged.store_string("{")
+		damaged.close()
+	var fallback := GameState.load_game(test_path)
+	check(fallback != null and fallback.money == 4321, "truncated save recovers from backup")
+	GameState.clear_save(test_path)
 
 	# --- Events all resolve without crashing
 	var ev_state := GameState.new_voyage("mara")
@@ -195,6 +207,24 @@ func run_all() -> void:
 			var res := SeaEvents.resolve(ev_state, ev.id, choice.id)
 			check(res.has("text"), "event %s / %s resolves" % [ev.id, choice.id])
 	ev_state.flags.erase("pending_fight")
+
+	var merchant := GameState.new_voyage("mara")
+	Actions.trade_buy(merchant, "chandlery", 8)
+	check(Exchange.shift(merchant, "gullhaven", "chandlery", 1) == -15, "race surplus")
+	merchant.port = "crescent"
+	Actions.trade_sell(merchant, "chandlery", 3)
+	merchant = GameState.from_dict(JSON.parse_string(JSON.stringify(merchant.to_dict())))
+	check(Exchange.races(merchant)[0].sold == 3, "partial race saved")
+	var purse := merchant.money
+	var delivery := Actions.trade_sell(merchant, "chandlery", 5)
+	check(merchant.money - purse == delivery.revenue + 650, "race prize paid")
+	check(Exchange.shift(merchant, "crescent", "chandlery", 1) == 0, "shortage resolved")
+	Actions.advance_day(merchant, 13)
+	check(Exchange.races(merchant)[0].wins == 1 and Exchange.races(merchant)[0].losses == 0, "win retained")
+	check(Exchange.races(merchant)[1].losses == 1 and Exchange.races(merchant)[1].leg == 1, "rival advances")
+	var legacy_race := merchant.to_dict()
+	legacy_race.flags.erase("exchange")
+	check(Exchange.races(GameState.from_dict(legacy_race))[0].start == 14, "old save opens fresh races")
 
 	# --- Ending thresholds
 	var end_state := GameState.new_voyage("mara")

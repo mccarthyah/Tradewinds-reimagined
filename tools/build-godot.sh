@@ -4,12 +4,12 @@
 # The 4.7.2 web export templates are required. Godot looks for them at
 #   $HOME/.local/share/godot/export_templates/4.7.2.stable/web_nothreads_{release,debug}.zip
 #
-# This script is what CI runs, but it also works on a workstation:
+# Rebuild the tracked release before deploying source changes:
 #   tools/build-godot.sh                 # export with the installed engine
 #   GODOT=/path/to/godot tools/build-godot.sh
 #
 # The result lands in godot/build/web/ and tools/build-site.mjs copies it to
-# _site/godot/. Nothing in build/ is committed: it is a ~40 MB wasm payload.
+# _site/godot/. Commit the updated export alongside Godot source changes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

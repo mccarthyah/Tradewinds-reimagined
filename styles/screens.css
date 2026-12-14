@@ -326,7 +326,35 @@
   body { font-size: 15.5px; }
   .stat.meter-stat, .stat.convoy-stat { display: none; }
   .stat-label { font-size: 0.52rem; }
-  .nav-tabs { flex: 1 1 100%; width: 100%; overflow-x: visible; }
+  .nav-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 100%; width:100%; gap:3px; }
+  .nav-tab { padding:10px 1px; font-size:clamp(.60rem, 2.7vw, .78rem); letter-spacing:.03em; }
+  .screen-head { gap:8px; }
+  .screen-head .titles { min-width:0; max-width:100%; }
+  .brand { padding-right:0; gap:5px; }
+  .hud-actions { gap:3px; }
+  .hud-inner { padding:6px; }
+  .hud-inner .brand-mark { display:none; }
+  .stat-strip { overflow-x:auto; }
+  .stat-strip .stat { flex-shrink:0; }
+  .race-brief span { flex:1 1 135px; }
+  .port-hero { background:#08212a; padding-top:23%; }
+  .port-hero .harbour-view { width:150%; height:auto; left:auto; right:0; }
+  .port-hero::before { background:linear-gradient(0deg,#08212a,transparent 60%); }
+  .port-hero .port-hero-top { padding:12px; }
+  .port-hero-top > div { max-width:100%; }
+  .port-hero .chips { margin-top:5px; }
+  .port-hero .chip.dim { display:none; }
+  .harbour-screen .port-columns { flex:none; }
+  .harbour-screen .port-columns > .panel { min-height:230px !important; }
+  .harbour-screen .port-columns .card-body { overflow:visible; }
+  .battle { flex:1 0 auto; }
+  .battle-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .battle-action { padding:10px; white-space:normal; }
+  .battle-sea .consort-line { top:6px; bottom:auto; width:96%; max-width:none; gap:3px; }
+  .battle-sea .consort-pip { min-width:0; flex:1; }
+  .consort-pip .cp-name { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .market-card .actions .btn { min-width:0; padding-inline:4px; }
+  .hold-strip { gap:8px; }
   .stage { padding: 10px; }
   .stage-inner { overflow-y: auto; }
   .chart-wrap { flex: none; aspect-ratio: 1 / 1.05; min-height: 0; }
@@ -347,7 +375,7 @@
   .port-columns > .panel { min-height: 240px; }
   .modal { border-radius: 14px; }
   .modal-head { padding-top: 20px; }
-.chart-selected {
+  .chart-selected {
     left: 10px;
     right: 10px;
     top: auto;

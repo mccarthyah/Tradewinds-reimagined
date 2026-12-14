@@ -24,3 +24,4 @@ godot/.gdignore
 # ships without CI needing export templates. Anything else in build/ is local.
 godot/build/*
 !godot/build/web/
+!godot/build/.gdignore

@@ -1,8 +1,7 @@
 extends RefCounted
 class_name Economy
 
-## Market simulation. Prices are a pure function of (seed, port, good, epoch),
-## so the same voyage always shows the same prices on the same day.
+## Seeded prices and stock also reflect the current races, rumours and crew.
 
 const EPOCH_DAYS := 2
 
@@ -46,6 +45,7 @@ static func price_for(state: GameState, port_id: String, good_id: String, day :=
 	var epoch := market_epoch(d)
 	var mult := port_factor(p, g) * good_noise(state.seed_str, port_id, good_id, epoch) * season_wave(state.seed_str, port_id, good_id, d)
 
+	mult *= 1.0 + Exchange.shift(state, port_id, good_id, d) / 100.0
 	for r in state.rumours:
 		if r.get("port", "") == port_id and r.get("good", "") == good_id and int(r.get("until", 0)) >= d:
 			mult *= 1.0 + float(r.delta)
@@ -80,7 +80,9 @@ static func fair_band(state: GameState, port_id: String, good_id: String) -> Str
 
 static func stock_for(state: GameState, port_id: String, good_id: String) -> int:
 	var h := Rng.hash_string("%s|stock|%s|%s|%d" % [state.seed_str, port_id, good_id, market_epoch(state.day)])
-	return 30 + int(floor(Rng.mulberry32(h) * 90.0))
+	var base := 30 + int(floor(Rng.mulberry32(h) * 90.0))
+	var shift := Exchange.shift(state, port_id, good_id, state.day)
+	return int(floor(base * (1.5 if shift < 0 else 0.6 if shift > 0 else 1.0)))
 
 static func best_trades(state: GameState, from_port: String, limit := 3) -> Array:
 	var out := []
@@ -88,6 +90,8 @@ static func best_trades(state: GameState, from_port: String, limit := 3) -> Arra
 		if target.id == from_port:
 			continue
 		for g in Data.GOODS:
+			if Data.illegal_at(from_port, g.id) or Data.illegal_at(target.id, g.id):
+				continue
 			var buy := buy_price(state, from_port, g.id)
 			var sell := sell_price(state, target.id, g.id)
 			var margin := sell - buy

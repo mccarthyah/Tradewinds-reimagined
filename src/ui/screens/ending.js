@@ -1,5 +1,5 @@
 // The final ledger: retire a legend.
-import { go, resetToTitle } from '../app.js';
+import { go, resetToTitle, save } from '../app.js';
 import { defineActions } from '../registry.js';
 import { escapeHtml, formatMoney } from '../../core/util.js';
 import { netWorth, rankOf, clearSave } from '../../core/state.js';
@@ -69,6 +69,7 @@ export function renderEnding(root, G) {
   defineActions({
     'ending-continue': () => {
       s.ending = null;
+      save(true);
       go('chart');
     },
     'ending-new': () => {

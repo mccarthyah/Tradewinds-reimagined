@@ -1,4 +1,6 @@
 // The harbour screen: who is here, what the hold carries, what to do next.
+import { harbourSvg } from '../../art/harbour.js';
+import { raceBrief } from './exchange.js';
 import { PORTS_BY_ID, OFFICES } from '../../data/ports.js';
 import { GOODS_BY_ID } from '../../data/goods.js';
 import { go, hud, navTabs, ticker, save, refresh, toast, G } from '../app.js';
@@ -43,8 +45,9 @@ export function renderPort(root, G) {
   root.innerHTML = `
   ${hud(s, 'port')}
   <div class="stage">
-    <div class="stage-inner">
-      <div class="port-hero" style="background-image:url('/art/office-${port.faction === 'free' ? 'tavern' : port.faction === 'guild' ? 'guild' : 'dispatch'}.jpg')">
+    <div class="stage-inner harbour-screen">
+      <div class="port-hero">
+        ${harbourSvg(port, s.day, s.ship.id)}
         <div class="port-hero-top">
           <div>
             <div class="eyebrow" style="margin-bottom:6px">${escapeHtml(port.sea)}</div>
@@ -56,11 +59,9 @@ export function renderPort(root, G) {
               ${s.heat >= 50 ? `<span class="chip bad">${icon('warning')} Crown attention: ${Math.round(s.heat)}</span>` : ''}
             </div>
           </div>
-          <div class="screen-actions">
-            ${navTabs('port')}
-          </div>
         </div>
       </div>
+      <div class="screen-actions harbour-nav">${navTabs('port')}</div>
 
       <div class="office-grid">
         ${offices.map((id) => {
@@ -94,7 +95,7 @@ export function renderPort(root, G) {
                   <tbody>
                   ${here.map((h) => `
                     <tr class="${h.illegal ? 'illegal' : ''}">
-                      <td class="name">${goodIcon(h.good.glyph, { size: 15 })} ${escapeHtml(h.good.name)}${h.illegal ? ' <span class="tag" style="color:var(--coral-hi)">contraband</span>' : ''}</td>
+                      <td class="name">${goodIcon(h.good.glyph, { size: 23 })} ${escapeHtml(h.good.name)}${h.illegal ? ' <span class="tag" style="color:var(--coral-hi)">contraband</span>' : ''}</td>
                       <td class="num">${h.qty}</td>
                       <td class="num">${formatMoney(h.sell * h.qty)}</td>
                       <td style="text-align:right"><button class="btn btn-xs" data-action="quick-sell" data-good="${h.good.id}">Sell all</button></td>
@@ -111,6 +112,7 @@ export function renderPort(root, G) {
             <span class="chip dim">${formatMoney(netWorth(s))} fortune</span>
           </div>
           <div class="card-body scroll-y">
+            ${raceBrief(s)}
             ${activeQuests.length
               ? `<h4 style="margin-bottom:8px">Active Errands</h4>
                  ${activeQuests.map((q) => `
@@ -144,7 +146,7 @@ export function renderPort(root, G) {
 defineActions({
   goto: (d) => {
     G.office = d.office || null;
-    go(d.screen);
+    go(d.screen, { smuggle: d.smuggle === '1' });
   },
   'open-office-quests': () => {
     go('palace');
@@ -163,6 +165,7 @@ defineActions({
       const res = tradeMax(G.state, d.good, 'sell');
       if (!res.ok) return toast(res.msg, 'bad');
       toast(res.msg, res.caught ? 'bad' : 'good');
+      questTick(G.state);
       sfx.sell();
       save(true);
       refresh();

@@ -29,6 +29,27 @@ func refresh() -> void:
 	if banner != null:
 		col.add_child(banner)
 
+	var offers := Actions.court_offers(st)
+	if not offers.is_empty():
+		col.add_child(Ui.display("Today’s errands", 25))
+	for offer in offers:
+		var row := Ui.hbox(12)
+		var objective := Ui.flow(offer.stages[0].text)
+		objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(objective)
+		var take := Ui.button("Accept · %s" % Ui.money(offer.reward.money), true)
+		take.pressed.connect(func(): game.do_action(Actions.accept_offer(st, offer.id)))
+		row.add_child(take)
+		col.add_child(row)
+	for q in st.quests:
+		if q.id == "starter" and st.captain_id == "mara" and int(q.stage) == 2 and st.port == "crescent":
+			var pay := Ui.button("Free Iora · Pay the Guild 15,000 crowns", true)
+			pay.disabled = st.money < 15000
+			pay.pressed.connect(func():
+				game.confirm_action("Free Iora?", "Pay the Guild 15,000 crowns to release her contract?",
+					func(): game.do_action(Actions.pay_contract(st))))
+			col.add_child(pay)
+
 	# --- Standing
 	var stand := Ui.panel()
 	col.add_child(stand)

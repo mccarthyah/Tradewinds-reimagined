@@ -21,6 +21,7 @@ static func trade_buy(state: GameState, good_id: String, qty: int) -> Dictionary
 		return {"ok": false, "msg": "Not enough crowns."}
 	state.money -= cost
 	state.add_cargo(good_id, qty)
+	Exchange.purchase(state, good_id, qty)
 	state.add_log("Bought %d × %s at %s for %d cr." % [qty, g.name, Data.port(state.port).name, cost], "trade")
 	return {"ok": true, "msg": "Bought %d %s." % [qty, g.name], "qty": qty, "cost": cost}
 
@@ -34,6 +35,9 @@ static func trade_sell(state: GameState, good_id: String, qty: int) -> Dictionar
 	var price := Economy.sell_price(state, state.port, good_id)
 	var revenue := price * qty
 	state.money += revenue
+	state.stats.best_sale = maxi(int(state.stats.best_sale), revenue)
+	var bonus := Exchange.sale(state, good_id, qty)
+	state.add_cargo(good_id, -qty)
 
 	if Data.illegal_at(state.port, good_id):
 		state.heat = int(clamp(state.heat + qty * 3, 0, 100))
@@ -47,10 +51,8 @@ static func trade_sell(state: GameState, good_id: String, qty: int) -> Dictionar
 				"qty": qty, "revenue": revenue, "caught": true}
 
 	state.money = int(round(state.money))
-	state.stats.best_sale = maxi(int(state.stats.best_sale), revenue)
-	state.add_cargo(good_id, -qty)
-	state.add_log("Sold %d × %s at %s for %d cr." % [qty, g.name, Data.port(state.port).name, revenue], "trade")
-	return {"ok": true, "msg": "Sold %d %s for %d cr." % [qty, g.name, revenue], "qty": qty, "revenue": revenue}
+	state.add_log("Sold %d × %s at %s for %d cr." % [qty, g.name, Data.port(state.port).name, revenue] + bonus, "trade")
+	return {"ok": true, "msg": "Sold %d %s for %d cr." % [qty, g.name, revenue] + bonus, "qty": qty, "revenue": revenue}
 
 static func trade_max(state: GameState, good_id: String, mode: String) -> Dictionary:
 	if mode == "buy":
@@ -65,6 +67,7 @@ static func trade_max(state: GameState, good_id: String, mode: String) -> Dictio
 static func advance_day(state: GameState, days := 1) -> void:
 	for i in days:
 		state.day += 1
+		Exchange.advance(state)
 		state.stats.days_at_sea = int(state.stats.days_at_sea) + 1
 		var upkeep := state.upkeep_per_day()
 		if state.money >= upkeep:
@@ -81,7 +84,7 @@ static func advance_day(state: GameState, days := 1) -> void:
 		if state.bank > 0:
 			var rate := 0.0105 if state.officers.has("purser") else 0.009
 			if state.day % 7 == 0:
-				state.bank = round(state.bank * (1.0 + rate * 7.0) * 100.0) / 100.0
+				state.bank = round(state.bank * (1.0 + rate) * 100.0) / 100.0
 		if not state.rumours.is_empty():
 			state.rumours = state.rumours.filter(func(r): return int(r.until) >= state.day)
 		if state.day % 3 == 0:
@@ -102,8 +105,8 @@ static func travel_cost(from_id: String, to_id: String) -> Dictionary:
 	var dist := sqrt(dx * dx + dy * dy)
 	return {"days": maxi(1, int(round(dist * 9.0 + 1.0))), "dist": dist}
 
-static func travel_cost_for_ship(state: GameState, to_id: String) -> Dictionary:
-	var base := travel_cost(state.port, to_id)
+static func travel_cost_for_ship(state: GameState, to_id: String, from_id := "") -> Dictionary:
+	var base := travel_cost(state.port if from_id == "" else from_id, to_id)
 	var speed := float(state.ship_def().speed)
 	if state.ship.upgrades.has("copper"):
 		speed += 0.35
@@ -111,7 +114,7 @@ static func travel_cost_for_ship(state: GameState, to_id: String) -> Dictionary:
 	var nav := 0.92 if state.officers.has("navigator") else 1.0
 	var relic := 0.95 if state.relics.has("brass_astrolabe") else 1.0
 	var final_days := maxi(1, int(round(float(base.days) * speed_mod * nav * relic)))
-	var food := final_days * (state.upkeep_per_day() + 6)
+	var food := final_days * state.upkeep_per_day()
 	return {"days": final_days, "dist": base.dist, "food_cost": food}
 
 # --- Voyage ---------------------------------------------------------------
@@ -236,7 +239,6 @@ static func arrive_at(state: GameState, to_id: String) -> Dictionary:
 static func battle_setup(state: GameState, kind := "pirate", strength := 1.0) -> Dictionary:
 	var rng := state.rng
 	var stat := state.captain_stats()
-	var bonus_guns := 3 if state.ship.upgrades.has("longnines") else 0
 	var consorts := []
 	var consort_guns := 0
 	for f in state.fleet_ships():
@@ -247,11 +249,12 @@ static func battle_setup(state: GameState, kind := "pirate", strength := 1.0) ->
 		"name": state.ship.name,
 		"hull": int(state.ship.hull),
 		"max_hull": int(state.ship.max_hull),
-		"guns": int(state.ship.guns) + bonus_guns + int(round(int(stat.seamanship) / 18.0)) + consort_guns,
+		"guns": int(state.ship.guns) + int(round(int(stat.seamanship) / 18.0)) + consort_guns,
 		"crew": int(state.ship.crew),
 		"kind": "player",
 		"over": false,
 		"reload": 0,
+		"advantage": false, "repairs": 2,
 		"board_bonus": int(stat.nerve) / 10.0,
 		"consorts": consorts,
 	}
@@ -289,7 +292,7 @@ static func _estimate_loot(state: GameState, kind: String, strength: float) -> D
 	return {"money": money_amt, "good": good, "qty": int(round(3 + rng.int(0, 7) * strength))}
 
 static func battle_action(state: GameState, action: String) -> Dictionary:
-	var b: Dictionary = state.battle
+	var b = state.battle
 	if b == null or b.over:
 		return {"done": true, "events": []}
 	var rng := state.rng
@@ -312,43 +315,49 @@ static func battle_action(state: GameState, action: String) -> Dictionary:
 			state.adjust_rep({"crown": -10})
 		else:
 			state.adjust_rep({"free": -4})
-		state.ship.hull = maxi(1, int(round(int(state.ship.hull) * 0.75)))
+		b.player.hull = maxi(1, int(round(int(b.player.hull) * 0.75)))
 		b.log.append_array(events)
 		_finish_battle(state, b)
 		return {"done": true, "events": events, "result": "surrender"}
 
+	# All non-firing actions load the next volley.
+	if (action == "broadside" and b.player.reload > 0) or (action == "repair" and b.player.repairs <= 0):
+		action = "reload"
+	b.player.reload = 0
 	var player_log := ""
 	match action:
+		"reload":
+			player_log = "The crew reloads. Ready to fire next turn."
 		"broadside":
 			player_log = _fire_broadside(state, b, b.player, b.enemy, rng)
 			b.player.reload = 1
+			b.player.advantage = false
 		"manoeuvre":
 			var stat := state.captain_stats()
-			if int(stat.seamanship) + rng.int(0, 30) >= 42:
-				b.player.reload = 0
-				player_log = "You wear ship into the wind's eye and gain the weather gauge. Your next broadside comes early."
+			if int(stat.seamanship) + rng.int(0, 30) >= 50:
+				b.player.advantage = true
+				player_log = "You wear ship into the wind's eye and gain the weather gauge. Your next broadside gains 30% damage."
 				b.wind = "Gained the wind"
 			else:
-				b.player.reload = 1
 				b.player.hull = maxi(0, int(b.player.hull) - 3)
 				player_log = "The manoeuvre clips your own rigging. Small damage, worse embarrassment."
 		"repair":
 			var stat := state.captain_stats()
-			var heal := int(round(8 + int(stat.seamanship) / 5.0 + (6 if state.officers.has("carpenter") else 0)))
+			b.player.repairs -= 1
+			var heal := mini(int(b.player.max_hull) - int(b.player.hull),
+				int(round(5 + int(stat.seamanship) / 10.0 + (4 if state.officers.has("carpenter") else 0))))
 			b.player.hull = mini(int(b.player.max_hull), int(b.player.hull) + heal)
 			if state.officers.has("carpenter"):
 				b.player.crew = mini(int(state.ship.max_crew), int(b.player.crew) + 1)
 			player_log = "The carpenter shores up the hull (+%d)." % heal
-			b.player.reload = 1
 		"board":
 			if int(b.enemy.hull) > int(b.enemy.max_hull) * 0.72:
-				b.player.reload = 1
 				player_log = "Their crew beat you back from the rail. She is too hale to be boarded."
 				b.player.crew = maxi(1, int(b.player.crew) - 1)
 			else:
 				var stat := state.captain_stats()
 				var attack := int(b.player.crew) * (1.0 + int(stat.nerve) / 100.0) + (rng.int(0, 10) + float(b.player.board_bonus))
-				var defense := int(b.enemy.crew) * (1.0 + rng.next() * 0.35)
+				var defense := int(b.enemy.crew) * (0.55 + 0.6 * int(b.enemy.hull) / int(b.enemy.max_hull) + rng.next() * 0.35)
 				if attack > defense:
 					b.enemy.over = true
 					b.enemy.hull = 0
@@ -361,7 +370,6 @@ static func battle_action(state: GameState, action: String) -> Dictionary:
 					_finish_battle(state, b)
 					return {"done": true, "events": events, "result": "victory"}
 				b.player.crew = maxi(1, int(b.player.crew) - rng.int(2, 5))
-				b.player.reload = 1
 				player_log = "Bloody work at the rail, and no ground gained. You lose a few good hands."
 		_:
 			return {"done": false, "events": []}
@@ -381,7 +389,7 @@ static func battle_action(state: GameState, action: String) -> Dictionary:
 		events.append("Your ship is beaten to a wreck. You strike your colours and hope for mercy.")
 		state.money = maxi(0, int(round(state.money * 0.6)))
 		state.heat = int(clamp(state.heat + 12, 0, 100))
-		state.ship.hull = maxi(8, int(round(int(state.ship.max_hull) * 0.2)))
+		b.player.hull = maxi(8, int(round(int(state.ship.max_hull) * 0.2)))
 		state.adjust_rep({"crown": -8} if b.kind == "crown" else {"free": -6})
 		_finish_battle(state, b)
 		return {"done": true, "events": events, "result": "defeat"}
@@ -402,7 +410,9 @@ static func battle_action(state: GameState, action: String) -> Dictionary:
 	return {"done": false, "events": events}
 
 static func _fire_broadside(state: GameState, b: Dictionary, shooter: Dictionary, target: Dictionary, rng: Rng.Stream) -> String:
-	var off_gun := 1.18 if state.officers.has("gunner") else 1.0
+	var off_gun := 0.76
+	if shooter.kind == "player":
+		off_gun = 1.16 * (1.15 if state.officers.has("gunner") else 1.0) * (1.3 if shooter.advantage else 1.0)
 	var acc := rng.range_f(0.55, 1.0) * (1.0 if shooter.kind == "player" else 0.92)
 	var dmg := int(round(int(shooter.guns) * 2.4 * acc * off_gun))
 	target.hull = maxi(0, int(target.hull) - dmg)
@@ -453,7 +463,6 @@ static func _enemy_turn(state: GameState, b: Dictionary, rng: Rng.Stream) -> Str
 	return log
 
 static func _victory_tally(state: GameState, b: Dictionary, events: Array, rng: Rng.Stream, with_plunder: bool) -> void:
-	state.stats.battles = int(state.stats.battles) + 1
 	state.stats.battles_won = int(state.stats.battles_won) + 1
 	var loot: Dictionary = b.loot
 	var gold := int(round(int(loot.money) * (0.7 + rng.next() * 0.5)))
@@ -475,6 +484,7 @@ static func _victory_tally(state: GameState, b: Dictionary, events: Array, rng: 
 		events.append("Another pirate sent to the bottom. The Crown's patrols will be slightly warmer toward you.")
 
 static func _finish_battle(state: GameState, b: Dictionary) -> void:
+	state.stats.battles = int(state.stats.battles) + 1
 	state.ship.hull = maxi(1, int(round(int(b.player.hull))))
 	state.ship.crew = maxi(1, mini(int(state.ship.max_crew), int(b.player.crew)))
 	for c in b.player.consorts:
@@ -497,26 +507,23 @@ static func buy_ship(state: GameState, ship_id: String) -> Dictionary:
 		return {"ok": false, "msg": "No such ship."}
 	if state.money < int(def.price):
 		return {"ok": false, "msg": "Not enough crowns."}
+	var new_hold := int(def.hold) + (8 if state.ship.upgrades.has("storeroom") else 0)
+	if state.cargo_used() > state.capacity_of() - state.capacity + new_hold:
+		return {"ok": false, "msg": "Sell excess cargo before buying a smaller ship."}
 	state.money -= int(def.price)
 	var old := state.ship_def()
 	var trade_in := int(round(int(old.price) * 0.35 * (int(state.ship.hull) / float(state.ship.max_hull))))
 	state.money += trade_in
 	var upgrades: Array = state.ship.upgrades
+	var hull := int(def.hull) + (14 if upgrades.has("doubled") else 0) + (10 if state.relics.has("saint_anchor") else 0)
+	var crew := int(def.crew) + (6 if upgrades.has("quarter") else 0)
 	state.ship = {
 		"id": ship_id, "name": state.ship.name,
-		"hull": int(def.hull), "max_hull": int(def.hull),
-		"crew": int(def.crew), "max_crew": int(def.crew), "guns": int(def.guns),
+		"hull": hull, "max_hull": hull,
+		"crew": crew, "max_crew": crew, "guns": int(def.guns) + (3 if upgrades.has("longnines") else 0),
 		"upgrades": upgrades, "fleet": state.ship.get("fleet", []),
 	}
-	state.capacity = int(def.hold) + (8 if upgrades.has("storeroom") else 0)
-	var overflow := state.cargo_used() - state.capacity_of()
-	while overflow > 0:
-		if state.cargo.is_empty():
-			break
-		var id: String = state.cargo.keys()[0]
-		var take := mini(overflow, int(state.cargo[id]))
-		state.add_cargo(id, -take)
-		overflow -= take
+	state.capacity = new_hold
 	state.add_log("Commissioned the %s. Old hull traded in for %d cr." % [def.name, trade_in], "trade")
 	return {"ok": true, "msg": "The %s is yours." % def.name, "trade_in": trade_in}
 
@@ -571,6 +578,8 @@ static func dismiss_consort(state: GameState, index: int) -> Dictionary:
 		return {"ok": false, "msg": "No such consort."}
 	var ship_ref: Dictionary = fleet[index]
 	var def := Data.consort(ship_ref.id)
+	if state.cargo_used() > state.capacity_of() - int(def.hold):
+		return {"ok": false, "msg": "Sell excess cargo before releasing this consort."}
 	var sale := int(round(int(def.price) * 0.3 * (int(ship_ref.hull) / float(ship_ref.max_hull))))
 	state.money += sale
 	state.ship.fleet.erase(ship_ref)
@@ -596,6 +605,14 @@ static func repair_consort(state: GameState, index: int) -> Dictionary:
 static func lose_consort(state: GameState, ship_ref: Dictionary) -> void:
 	var def := Data.consort(ship_ref.id)
 	state.ship.fleet.erase(ship_ref)
+	var ids := state.cargo.keys()
+	ids.sort()
+	for id in ids:
+		var lost := mini(int(state.cargo[id]), state.cargo_used() - state.capacity_of())
+		if lost <= 0:
+			break
+		state.add_cargo(id, -lost)
+		state.add_log("Lost %d crates of %s with the consort." % [lost, Data.good(id).name], "bad")
 	state.add_log("The %s is beaten to a wreck and lost with all hands." % ship_ref.get("name", def.get("name", "consort")), "bad")
 
 static func hire_crew(state: GameState, n := 5) -> Dictionary:
@@ -760,6 +777,63 @@ static func request_pardon(state: GameState) -> Dictionary:
 
 # --- Quests --------------------------------------------------------------
 
+static func court_offers(st: GameState) -> Array:
+	var roll := (st.day * 7 + st.port.length() * 13 + st.port.unicode_at(1)) % 5
+	var other := Data.PORTS.filter(func(p): return p.id != st.port)
+	var jobs := []
+	if roll % 3 == 0:
+		var target: Dictionary = other[(roll * 3) % other.size()]
+		jobs.append(_contract("royal", st.day, "A Royal Dispatch", "The Governor",
+			{"kind": "reach", "port": target.id, "text": "Carry the sealed letter to %s." % target.name},
+			2200, {"crown": 10}))
+	elif roll % 3 == 2:
+		var good: String = ["cocoa", "spice", "rum", "salt", "tea"][(roll * 2) % 5]
+		var ports := other.filter(func(p): return p.demand.has(good))
+		if not ports.is_empty():
+			var dest: Dictionary = ports[roll % ports.size()]
+			var qty := 6 + roll % 4
+			jobs.append(_contract("delivery", st.day, "A Cargo for %s" % dest.name, "The Guild",
+				{"kind": "deliver", "port": dest.id, "good": good, "qty": qty,
+				"text": "Deliver %d crates of %s to %s." % [qty, Data.good(good).name, dest.name]},
+				1400, {"guild": 8}))
+	else:
+		jobs.append(_contract("hunt", st.day, "Pirate Hunting", "The Governor",
+			{"kind": "kill", "require_battles": int(st.stats.battles_won) + 1, "text": "Win a battle at sea."},
+			1800, {"crown": 8, "free": -6}))
+	if (roll + 3) % 4 == 0 or jobs.is_empty():
+		jobs.append(_contract("chart", st.day, "A Survey Errand", "The Navigators’ Circle",
+			{"kind": "reach", "port": other[0].id, "text": "Take soundings on the passage to %s." % other[0].name},
+			1100, {"guild": 5}))
+	var available := []
+	for job in jobs:
+		if not st.quests.any(func(q): return q.id == job.id or (q.kind == job.kind and not q.get("done", false))):
+			available.append(job)
+	return available
+
+static func _contract(kind: String, day: int, title: String, giver: String, stage: Dictionary, reward: int, rep: Dictionary) -> Dictionary:
+	return {"id": "%s_%d" % [kind, day], "kind": kind, "title": title, "giver": giver,
+		"desc": "Reward of %d crowns." % reward, "stage": 0, "stages": [stage],
+		"reward": {"money": reward, "rep": rep}}
+
+static func accept_offer(st: GameState, id: String) -> Dictionary:
+	for job in court_offers(st):
+		if job.id == id:
+			st.quests.append(job)
+			st.add_log("Accepted %s." % job.title, "quest")
+			return {"ok": true, "msg": "Accepted %s." % job.title}
+	return {"ok": false, "msg": "This errand is no longer available."}
+
+static func pay_contract(st: GameState) -> Dictionary:
+	for q in st.quests:
+		if q.id != "starter" or q.get("done", false) or st.captain_id != "mara":
+			continue
+		if int(q.stage) == 2 and st.port == "crescent" and st.money >= 15000:
+			st.money -= 15000
+			q.stage = 3
+			_complete_quest(st, q)
+			return {"ok": true, "msg": "Iora is free. The Guild returns 2,500 crowns."}
+	return {"ok": false, "msg": "Bring 15,000 crowns to the Port Crescent office."}
+
 static func quest_tick(state: GameState) -> void:
 	for quest in state.quests:
 		if int(quest.get("done", 0)) == 1:
@@ -815,7 +889,7 @@ static func rest_at_port(state: GameState) -> Dictionary:
 	return {"ok": true, "days": days}
 
 static func determine_ending(state: GameState) -> Dictionary:
-	var worth := state.money + int(state.bank)
+	var worth := state.net_worth()
 	if worth >= 500000:
 		return {"key": "legend", "title": "The Pirate Queen of the Verge"}
 	if worth >= 250000:

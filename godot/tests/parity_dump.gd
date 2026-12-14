@@ -100,7 +100,55 @@ func _init() -> void:
 		"rep": s4.rep.duplicate(),
 	}
 
+	trace.stories = {}
+	trace.tactics = []
+	for pair in [["mara", "crescent"], ["idris", "ketah"], ["seraphine", "ironhold"]]:
+		var story := GameState.new_voyage(pair[0])
+		story.port = pair[1]
+		Actions.quest_tick(story)
+		story.money = 20000
+		story.letters.append({"kind": "passage"})
+		story.relics.append("saint_anchor")
+		Actions.quest_tick(story)
+		Actions.quest_tick(story)
+		if pair[0] == "mara":
+			Actions.pay_contract(story)
+		trace.stories[pair[0]] = [story.stats.quests, story.quests[0].stage, story.money]
+		for n in range(1, 13):
+			var st := GameState.new_voyage(pair[0])
+			st.rng = Rng.Stream.new(n)
+			var duel := Actions.battle_setup(st)
+			for action in ["broadside", "manoeuvre", "broadside", "repair", "broadside", "board"]:
+				if st.battle == null:
+					break
+				Actions.battle_action(st, action)
+				trace.tactics.append([duel.player.hull, duel.enemy.hull, duel.player.crew, duel.enemy.crew,
+					duel.player.reload, duel.player.repairs, duel.player.advantage, duel.result])
+	var customs := _seeded()
+	customs.seed_str = "probe"
+	customs.rng = Rng.Stream.new(3)
+	customs.cargo.ivory = 8
+	Actions.trade_sell(customs, "ivory", 8)
+	Actions.bank_deposit(customs, 1000)
+	Actions.advance_day(customs, 6)
+	trace.accounts = [customs.money, customs.bank, customs.net_worth(), customs.cargo.get("ivory", 0), customs.heat]
+
 	# --- The RNG stream itself.
+	var race := _seeded()
+	Actions.trade_buy(race, "chandlery", 8)
+	race.port = "crescent"
+	Actions.trade_sell(race, "chandlery", 3)
+	trace.exchange = [Exchange.races(race)]
+	Actions.trade_sell(race, "chandlery", 5)
+	trace.exchange.append(race.money)
+	trace.exchange.append(Exchange.races(race))
+	for cycle in 8:
+		Actions.advance_day(race, 10)
+		var quotes := []
+		for q in Exchange.races(race):
+			quotes.append([q, Economy.price_for(race, q.from, q.good), Economy.stock_for(race, q.to, q.good)])
+		trace.exchange.append(quotes)
+
 	var rs := _seeded()
 	var draws := []
 	for i in 12:

@@ -32,7 +32,7 @@ var log: Array = []
 var discovered: Array = ["gullhaven", "crescent", "tidegate", "ketah"]
 var letters: Array = []
 var quests: Array = []
-var flags := {}
+var flags := {"exchange": Exchange.open(1)}
 var battle = null
 var pending_voyage = null
 var last_battle = null
@@ -99,7 +99,7 @@ static func starter_quest(cid: String) -> Dictionary:
 			"stages": [
 				{"text": "Make port in Port Crescent and ask about Iora.", "kind": "reach", "port": "crescent", "done": false},
 				{"text": "Amass 15,000 crowns to buy her contract.", "kind": "money", "require_money": 15000, "done": false},
-				{"text": "Return to Port Crescent and pay the Guild.", "kind": "reach", "port": "crescent", "done": false},
+				{"text": "Pay the Guild 15,000 crowns at the Port Crescent office.", "kind": "payment", "port": "crescent", "done": false},
 			],
 			"stage": 0, "reward": {"money": 2500, "rep": {"guild": 8},
 				"log": "Iora is free. Somewhere behind her eyes, the sea is still counting."},
@@ -195,7 +195,7 @@ func net_worth() -> int:
 	var cargo_value := 0
 	for k in cargo:
 		cargo_value += int(cargo[k]) * 40
-	return money + cargo_value - debt
+	return money + int(bank) + cargo_value - debt
 
 func rank_name() -> String:
 	var w := net_worth()
@@ -231,6 +231,8 @@ func add_cargo(good_id: String, qty: int) -> void:
 	cargo[good_id] = int(cargo.get(good_id, 0)) + qty
 	if int(cargo[good_id]) <= 0:
 		cargo.erase(good_id)
+	if qty < 0:
+		Exchange.cap_cargo(self, good_id, int(cargo.get(good_id, 0)))
 
 func adjust_rep(changes: Dictionary) -> void:
 	var gain := 1.5 if relics.has("drowned_crown") else 1.0
@@ -258,6 +260,7 @@ func to_dict() -> Dictionary:
 		"version": version,
 		"seed_str": seed_str,
 		"rng_seed": rng_seed,
+		"rng_state": rng.a,
 		"captain_id": captain_id,
 		"day": day,
 		"money": money,
@@ -282,6 +285,8 @@ func to_dict() -> Dictionary:
 		"flags": flags,
 		"stats": stats,
 		"ending": ending,
+		"pending_voyage": pending_voyage,
+		"battle": battle,
 	}
 
 static func from_dict(d: Dictionary) -> GameState:
@@ -291,7 +296,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.version = int(d.version)
 	s.seed_str = str(d.get("seed_str", ""))
 	s.rng_seed = int(d.get("rng_seed", 0))
-	s.rng = Rng.Stream.new(s.rng_seed)
+	s.rng = Rng.Stream.new(int(d.get("rng_state", s.rng_seed)))
 	s.captain_id = str(d.get("captain_id", "mara"))
 	s.captain = Data.captain(s.captain_id)
 	s.day = int(d.get("day", 1))
@@ -314,39 +319,68 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.discovered = d.get("discovered", ["gullhaven"])
 	s.letters = d.get("letters", [])
 	s.quests = d.get("quests", [])
-	s.flags = d.get("flags", {})
+	for quest in s.quests:
+		if quest.get("id") == "starter":
+			quest.stages = starter_quest(s.captain_id).stages
+	s.flags = d.get("flags", {}).duplicate(true)
+	if not s.flags.has("exchange"):
+		s.flags.exchange = Exchange.open(s.day)
 	s.stats = d.get("stats", {"days_at_sea": 0, "battles": 0, "battles_won": 0, "best_sale": 0, "quests": 0})
 	s.ending = d.get("ending", null)
 	if s.ship.is_empty():
 		return null
 	if not s.ship.has("fleet"):
 		s.ship.fleet = []
+	s.pending_voyage = d.get("pending_voyage")
+	s.battle = d.get("battle")
+	if s.battle != null:
+		# JSON duplicates nested dictionaries. Reconnect the live fleet hulls.
+		for c in s.battle.player.consorts:
+			c.ref = null
+			for ship_ref in s.ship.fleet:
+				if ship_ref.name == c.name:
+					c.ref = ship_ref
+					break
 	return s
 
-func save() -> bool:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+func save(path: String = SAVE_PATH) -> bool:
+	# Keep one known-good file even if the previous write was interrupted.
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(to_dict()))
+	var written := f.store_string(JSON.stringify(to_dict()))
 	f.close()
-	return true
+	if not written:
+		return false
+	var dir := DirAccess.open(path.get_base_dir())
+	if dir == null:
+		return false
+	var name := path.get_file()
+	if FileAccess.file_exists(path) and _read_slot(path) != null:
+		if dir.rename(name, name + ".bak") != OK:
+			return false
+	return dir.rename(name + ".tmp", name) == OK
 
-static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+static func has_save(path: String = SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
-static func load_game() -> GameState:
-	if not FileAccess.file_exists(SAVE_PATH):
+static func _read_slot(path: String) -> GameState:
+	if not FileAccess.file_exists(path):
 		return null
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
 		return null
-	var text := f.get_as_text()
-	f.close()
-	var parsed = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var d: Dictionary = json.data
+	if not d.get("ship") is Dictionary or not d.ship.has("id") or not d.get("quests", []) is Array:
 		return null
-	return from_dict(parsed)
+	return from_dict(d)
 
-static func clear_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+static func load_game(path: String = SAVE_PATH) -> GameState:
+	var s := _read_slot(path)
+	return s if s != null else _read_slot(path + ".bak")
+
+static func clear_save(path: String = SAVE_PATH) -> void:
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))

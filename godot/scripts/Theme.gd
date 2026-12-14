@@ -12,14 +12,14 @@ const TEAL := Color("#123a40")
 const TEAL_2 := Color("#1b4a50")
 const PARCHMENT := Color("#f2e6c9")
 const PARCHMENT_DIM := Color("#c8b98f")
-const BRASS := Color("#b99a5b")
+const BRASS := Color("#d9b572")
 const BRASS_HI := Color("#e3c887")
 const GOLD := Color("#d8b768")
 const CORAL := Color("#c65f3f")
 const CORAL_HI := Color("#e88a63")
 const SAGE := Color("#6f9a8d")
-const MUTED := Color("#8fa39b")
-const GOOD := Color("#7fae87")
+const MUTED := Color("#adc5ba")
+const GOOD := Color("#99cca5")
 const BAD := Color("#d0705c")
 
 const FONT_DISPLAY := "res://assets/fonts/Cinzel-SemiBold.ttf"
@@ -72,13 +72,18 @@ static func build(root: Window) -> Theme:
 
 	# --- Scroll
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = BRASS.darkened(0.6)
+	sb.bg_color = BRASS.darkened(0.32)
 	sb.content_margin_left = 4
 	sb.content_margin_right = 4
 	sb.set_corner_radius_all(4)
 	t.set_stylebox("grabber", "VScrollBar", sb)
-	t.set_stylebox("grabber_highlight", "VScrollBar", _box(BRASS, BRASS, 1, BRASS, 4))
-	t.set_stylebox("scroll", "VScrollBar", _box(INK, INK, 0, INK, 4))
+	var hover := sb.duplicate() as StyleBoxFlat
+	hover.bg_color = BRASS_HI
+	t.set_stylebox("grabber_highlight", "VScrollBar", hover)
+	t.set_stylebox("grabber_pressed", "VScrollBar", hover)
+	var track := sb.duplicate() as StyleBoxFlat
+	track.bg_color = INK
+	t.set_stylebox("scroll", "VScrollBar", track)
 
 	# --- Progress bars (hull, stamina)
 	var bg := _box(INK, INK, 1, BRASS.darkened(0.7), 4)
@@ -143,7 +148,7 @@ static func _line(c: Color) -> StyleBoxLine:
 ## A card panel used all over the UI.
 static func card(accent := BRASS) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(INK_2.r, INK_2.g, INK_2.b, 0.92)
+	s.bg_color = Color(INK_2.r, INK_2.g, INK_2.b, 0.97)
 	s.border_color = Color(accent.r, accent.g, accent.b, 0.45)
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(10)

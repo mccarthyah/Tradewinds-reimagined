@@ -18,13 +18,7 @@ func refresh() -> void:
 	add_child(scroll)
 	var col: VBoxContainer = scroll.get_child(0)
 
-	# --- Hero, painted with the faction's harbour scene the way the web build
-	# fills .port-hero. Only the name, epithet and faction chip sit on the
-	# painting; the blurb follows underneath, as it does on the web, so a long
-	# description can never be clipped by a picture.
-	# A fixed height: the panel has no content of its own to derive a minimum
-	# from (the painting is a child rect), so without one it collapses to zero.
-	var hero := SeaTheme.backdrop(SeaTheme.faction_hero(str(p.faction)), 190.0)
+	var hero := preload("res://scripts/SeaView.gd").new(st.port, st.day, p.faction, st.ship.id)
 	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	col.add_child(hero)
@@ -32,6 +26,7 @@ func refresh() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		hmargin.add_theme_constant_override("margin_" + side, 22)
 	hero.add_child(hmargin)
+	hmargin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var hbody := Ui.vbox(4)
 	hbody.size_flags_vertical = Control.SIZE_SHRINK_END
 	hmargin.add_child(hbody)
@@ -45,6 +40,10 @@ func refresh() -> void:
 
 	var blurb := Ui.prose(p.blurb)
 	col.add_child(blurb)
+	var news := Ui.hbox(12)
+	news.add_child(game.race_button())
+	news.add_child(Ui.small(game.race_brief(), SeaTheme.BRASS))
+	col.add_child(news)
 	col.add_child(Ui.small("%s  ·  Specialty: %s  ·  Demand: %s" % [
 		p.sea, Data.good(p.specialty).name, ", ".join(p.demand.map(func(g): return Data.good(g).name))], SeaTheme.MUTED))
 
@@ -78,7 +77,7 @@ func refresh() -> void:
 		["shipyard", "The Shipyard", "Hulls, guns, sheathing and the occasional refit."],
 		["tavern", "The Tavern", "Rumours, officers, and relics of dubious provenance."],
 		["palace", "The Governor's Office", "Letters of passage and pardons, for a consideration."],
-		["bank", "The Counting House", "Deposits, withdrawals, and the Guild loan."],
+		["palace", "The Counting House", "Deposits, withdrawals, and the Guild loan."],
 	]
 	for o in offices:
 		var row := Ui.hbox(8)

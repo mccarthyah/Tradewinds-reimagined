@@ -67,21 +67,44 @@ needs no engine and no export templates — `tools/build-site.mjs` copies it to
 builds require `SharedArrayBuffer` and cross-origin-isolation headers that Pages
 cannot send.
 
-### Same rules, provably
+### Cross-engine checks
 
-The two implementations are not just similar, they agree to the last crown.
+The fixed scenarios compare the two implementations.
 `tools/parity.sh` boots both on a fixed seed, has each dump a trace of prices,
-stocks, fairness bands, trade outcomes, voyage costs, a full battle and the raw
+stocks, fairness bands, trade outcomes, voyage costs, an extended battle sequence, captain story outcomes, account balances, 80 days of merchant races and the raw
 RNG stream, and diffs them:
 
 ```
 $ tools/parity.sh
-parity: 808 values compared across 9 sections, 0 differences
+parity: 3139 values compared across 13 sections, 0 differences
 ```
 
 `npm start` still runs the same source live from the repo root on
 `http://localhost:5173`.
 
+
+### Regression checks
+
+Run the following from the project root. Import Godot first on a fresh checkout.
+
+```sh
+godot --headless --path godot --import
+godot --headless --path godot -s res://tests/smoke.gd
+godot --headless --path godot -s res://tests/journey.gd
+node --test tests/core.test.mjs tests/regression.test.mjs tests/parity.test.mjs
+node tools/combat-sim.mjs
+```
+
+The two Godot suites write temporary slots under `godot/.godot/`. The journey
+test opens the merchant board, buys the requested cargo, plots the destination and plays through the menus with a restart during an encounter, a
+battle and retirement. The Node regression tests exercise the rules and
+screen actions with a minimal DOM stub. The separate browser-style tests
+also need `npm install` for happy-dom. The parity test uses the `GODOT`
+environment variable or an executable named `godot` on PATH.
+
+## Artwork
+
+See the [graphics review and missing artwork list](docs/Graphics.md) for visual priorities and instructions for refreshing the shared illustrations.
 
 ## What you do
 
@@ -89,6 +112,14 @@ parity: 808 values compared across 9 sections, 0 differences
   port has a *local staple* (cheap) and *local demand* (dear); prices re-roll
   every two days. Contraband is legal only in pirate coves — sell it where
   customs can see you and **Heat** rises (with fines attached).
+- **Race rival merchants** from the harbour, chart or market. Nell Rook,
+  Oswin Reed and Tala Penn each sail a four-port circuit. The departure
+  port has extra stock at a discount and the destination pays a premium.
+  Buy at the listed source and sell before the deadline. Partial sales
+  count. Lost cargo and crates bought elsewhere do not qualify. The
+  first ship to finish ends the price changes. The next leg opens on
+  the deadline, even if you won early. Older saves start fresh races
+  on their current day.
 - **Sail** by choosing a heading on the chart. Passages cost days, victuals and
   stamina, and may bring squalls, shoals, piracy, privateers, derelicts,
   priests, mutinies and wreckers.
@@ -101,11 +132,14 @@ parity: 808 values compared across 9 sections, 0 differences
   they draw fire that would otherwise hit you. But they cost a daily wage, slow
   the convoy, and can be lost to storm, reef or pirate. A convoy also makes
   pirates think twice before closing.
-- **Bank** crowns for weekly interest, borrow from the Salt Guild when a cargo
+- **Bank** crowns for 0.9% weekly interest (1.05% with a purser), borrow from the Salt Guild when a cargo
   is too good to miss, and buy pardons when the Crown's interest gets hot.
 - **Take errands** from governors and guildhalls — sealed dispatches, cargo
   runs, bounties, survey contracts — and each captain has a personal quest
   tying their origin to the three seas.
+- **Finish Mara’s contract** by visiting Port Crescent, raising 15,000 crowns,
+  then paying the Guild through the Palace tab at Crescent. The reward is
+  2,500 crowns. Court jobs can be accepted once per offer.
 - **Three captains**, three openings, three quarrels: Mara Vell (the ledger's
   daughter), Idris Kahal (the salt-scarred), Seraphine Quill (the longitude
   keeper).
@@ -121,6 +155,7 @@ server.mjs              dependency-free static server (binds 0.0.0.0)
 src/
   core/                 simulation, deterministic and testable without a DOM
     state.js            save-game shape, derived values, persistence
+    exchange.js         recurring merchants, cargo tracking and shortages
     actions.js          trading, sailing, battle, shipyard, bank, quests
     economy.js          price model (seeded, per port/good/epoch)
     events.js           sea-encounter resolution
@@ -142,6 +177,17 @@ tools/                  balance simulation (sim.mjs), art previews
 The simulation is deliberately DOM-free: `src/core` can be driven from Node
 (see `tools/sim.mjs`), which is how the economy was balanced. Saves are plain
 JSON; the RNG state lives in the save so a reloaded voyage behaves identically.
+
+### Fortune and battle rules
+
+Fortune equals cash plus whole crowns on deposit plus 40 crowns per crate,
+less outstanding debt. Retirement opens at 100,000, with higher endings
+at 250,000 and 500,000. Keep sailing to return to the same voyage.
+
+Firing takes one turn to reload. Another action also completes the reload.
+A successful manoeuvre gives the next attack a 30% bonus. Two repair kits
+are available per battle. The combat simulator runs four automated policies
+for each captain against 1,000 standard opponents per policy.
 
 ### Balance notes
 

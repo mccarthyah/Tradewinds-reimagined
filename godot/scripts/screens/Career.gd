@@ -122,6 +122,11 @@ func refresh() -> void:
 	ec.add_child(Ui.display("The Verge's Verdict", 25))
 	ec.add_child(Ui.prose("If you retired today, the ballads would call you: %s." % end.title))
 	ec.add_child(Ui.small("500,000 crowns makes a legend. 250,000 makes a baron. Everything else is a life well spent.", SeaTheme.MUTED))
+	var retire := Ui.button("Retire a Legend" if st.net_worth() >= 100000 else "Retirement opens at 100,000 crowns", true)
+	retire.disabled = st.net_worth() < 100000
+	retire.pressed.connect(func():
+		game.confirm_action("Retire a Legend?", "Record your final fortune of %s. You may return to sea later." % Ui.money(st.net_worth()), game.retire))
+	ec.add_child(retire)
 	col.add_child(ecard)
 
 
