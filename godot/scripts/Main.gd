@@ -397,7 +397,19 @@ func show_races() -> void:
 	body.add_child(scroll)
 	for q in Exchange.races(state):
 		list.add_child(Ui.line())
-		list.add_child(Ui.display("%s  ·  %s     /     %d won, %d missed" % [q.name, q.ship, q.wins, q.losses], 21))
+		var rival := Ui.hbox(10)
+		list.add_child(rival)
+		var portrait := TextureRect.new()
+		portrait.texture = SeaTheme.texture("res://assets/art/rivals/%s.jpg" % q.art)
+		portrait.custom_minimum_size = Vector2(62, 62)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rival.add_child(portrait)
+		var pennant := SeaTheme.texture("res://assets/art/rivals/%s.svg" % q.art)
+		var title := Ui.display("%s  ·  %s     /     %d won, %d missed" % [q.name, q.ship, q.wins, q.losses], 21)
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rival.add_child(title)
 		if q.won:
 			list.add_child(Ui.small("You won %d cr. Next departure on day %d." % [q.prize, q.due]))
 			continue
@@ -412,6 +424,8 @@ func show_races() -> void:
 		for id in [q.from, q.to]:
 			var deal := "Buy -%d%%" % q.discount if id == q.from else "Sell +%d%%" % q.premium
 			var btn := Ui.button("%s · %s (%s)" % [deal, Data.port(id).name, "market" if id == state.port else "chart"])
+			btn.icon = pennant
+			btn.add_theme_constant_override("icon_max_width", 28)
 			btn.pressed.connect(_race_port.bind(id))
 			row.add_child(btn)
 	var done := Ui.button("Close")

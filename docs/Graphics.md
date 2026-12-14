@@ -8,7 +8,7 @@ These are suggested additions to the game. The existing screens load without the
 
 | Priority | Screen | Missing artwork | Suggested first pass |
 | --- | --- | --- | --- |
-| 2 | Merchant races | Three rival portraits and identifying pennants | Give Nell Rook, Oswin Reed and Tala Penn distinct faces and colours. Repeat their pennants in the race board and route indicators. |
+| 2 | Merchant races (browser edition) | Three rival portraits and identifying pennants | The Godot race board already shows custom portraits and pennants on its route buttons. |
 | 3 | Tavern | Six officer portraits | Draw the bosun, gunner, carpenter, surgeon, navigator and purser as a matched group. Reuse their headshots once hired. |
 | 4 | Passage and battle | Weather and damage states | Differentiate calm, fog, squalls, shoals and debris. Add a torn-sail state for badly damaged ships and a sinking or retreating pose. |
 | 5 | Tavern, journal and shipyard | Six relic icons and six upgrade icons | Use the cargo miniatures as the size and contrast reference. Reuse owned-item icons in the journal. |

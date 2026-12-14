@@ -3,17 +3,17 @@ class_name Exchange
 
 ## Same circuits as src/core/exchange.js. Each good belongs to one circuit.
 const ROUTES := [
-	{"name": "Nell Rook", "ship": "Red Finch", "days": 10, "goal": 8, "prize": 650, "legs": [
+	{"art": "nell", "name": "Nell Rook", "ship": "Red Finch", "days": 10, "goal": 8, "prize": 650, "legs": [
 		["gullhaven", "chandlery", "A gale tore through the rigging lofts"],
 		["crescent", "silk", "The court ordered new ceremonial banners"],
 		["ironhold", "tea", "The foundry crews are working double shifts"],
 		["tidegate", "tea", "A dock fire ruined the tea warehouses"]]},
-	{"name": "Oswin Reed", "ship": "Millstone", "days": 13, "goal": 14, "prize": 1000, "legs": [
+	{"art": "oswin", "name": "Oswin Reed", "ship": "Millstone", "days": 13, "goal": 14, "prize": 1000, "legs": [
 		["ketah", "rice", "A flood spoiled the grain stores"],
 		["pelican", "rice", "An influx of miners emptied the granaries"],
 		["stoneharrow", "salt", "Heavy rain closed the salt pans"],
 		["verdant", "cocoa", "The bazaar lost a cocoa caravan"]]},
-	{"name": "Tala Penn", "ship": "Blue Hour", "days": 16, "goal": 6, "prize": 1250, "legs": [
+	{"art": "tala", "name": "Tala Penn", "ship": "Blue Hour", "days": 16, "goal": 6, "prize": 1250, "legs": [
 		["silvershoal", "pearls", "The jewellers won a royal commission"],
 		["ashfall", "relics", "A collector opened a private gallery"],
 		["spicereach", "spice", "A blight withered the pepper crop"],
@@ -36,7 +36,7 @@ static func races(st: GameState) -> Array:
 		var dest: Array = route.legs[(leg + 1) % route.legs.size()]
 		var roll := 0 if leg == 0 else Rng.hash_string("%s|race|%d|%d" % [st.seed_str, i, leg])
 		var q := r.duplicate()
-		q.merge({"name": route.name, "ship": route.ship, "goal": route.goal, "prize": route.prize,
+		q.merge({"art": route.art, "name": route.name, "ship": route.ship, "goal": route.goal, "prize": route.prize,
 			"from": origin[0], "to": dest[0], "good": origin[1], "headline": origin[2],
 			"due": int(r.start) + int(route.days) + roll % 3,
 			"discount": 15 + roll % 6, "premium": 35 + roll % 11})

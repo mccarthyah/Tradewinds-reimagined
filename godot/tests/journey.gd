@@ -57,6 +57,10 @@ func _journey() -> bool:
 	for event in SeaEvents.EVENTS:
 		var path := "res://assets/art/encounters/%s.jpg" % event.id
 		check(SeaTheme.texture(path) != null, "encounter art loads " + str(event.id))
+	for route in Exchange.ROUTES:
+		for extension in ["jpg", "svg"]:
+			check(SeaTheme.texture("res://assets/art/rivals/%s.%s" % [route.art, extension]) != null,
+				"race artwork loads for " + route.name + " (" + extension + ")")
 	ui.start_game("mara")
 	await process_frame
 	for tab in ui.screens:
