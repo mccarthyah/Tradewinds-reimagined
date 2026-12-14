@@ -1,0 +1,106 @@
+# Tradewinds — A Voyage of Fortune
+
+A **clean-room reimagining** of the classic age-of-sail trading-and-adventure
+genre, built as an original browser game. Everything in this repository —
+the world, its twelve harbours, three captains, commodities, ships, events and
+every line of prose — was written and drawn from scratch for this project. No
+assets, names, text or data from any published game are used.
+
+The brief came from a video about a 20-year-old pirate trading game
+([AndySlaps — *This 20 Year Old Pirate game is Ridiculously Fun!*](https://youtu.be/YPc_h54xuIQ)):
+buy low and sell high, sail between ports, fight or flee, bribe the authorities,
+chase quests from governors, and grow from a deckhand into a pirate legend.
+
+## Play
+
+```bash
+npm start          # serves the game at http://localhost:5173
+```
+
+No build step, no runtime dependencies: plain ES modules, a tiny static server,
+and procedural SVG art. The game saves automatically to `localStorage`; the
+title screen can continue a saved voyage.
+
+```bash
+npm test           # end-to-end-ish UI playthrough tests (happy-dom)
+npm run sim        # economy simulation for balance checks
+```
+
+## What you do
+
+- **Trade** twelve commodities across twelve ports in the Coral Verge. Each
+  port has a *local staple* (cheap) and *local demand* (dear); prices re-roll
+  every two days. Contraband is legal only in pirate coves — sell it where
+  customs can see you and **Heat** rises (with fines attached).
+- **Sail** by choosing a heading on the chart. Passages cost days, victuals and
+  stamina, and may bring squalls, shoals, piracy, privateers, derelicts,
+  priests, mutinies and wreckers.
+- **Fight** turn-based ship battles: fire broadsides, wear ship for the weather
+  gauge, board when their hull is low, repair below decks, or strike colours.
+- **Build** a fleet: six hull classes, refits and fittings, officers with real
+  mechanical effects, and relics with strange talents.
+- **Bank** crowns for weekly interest, borrow from the Salt Guild when a cargo
+  is too good to miss, and buy pardons when the Crown's interest gets hot.
+- **Take errands** from governors and guildhalls — sealed despatches, cargo
+  runs, bounties, survey contracts — and each captain has a personal quest
+  tying their origin to the three seas.
+- **Three captains**, three openings, three quarrels: Mara Vell (the ledger's
+  daughter), Idris Kahal (the salt-scarred), Seraphine Quill (the longitude
+  keeper).
+- **Reputation** with the Crown, the Salt Guild and the Free Captains changes
+  prices, ports and pardons. No single victory screen: retire a legend from the
+  Ledger when your fortune is large enough, and the Verge will remember.
+
+## Architecture
+
+```
+index.html              shell + font preloads
+server.mjs              dependency-free static server (binds 0.0.0.0)
+src/
+  core/                 simulation, deterministic and testable without a DOM
+    state.js            save-game shape, derived values, persistence
+    actions.js          trading, sailing, battle, shipyard, bank, quests
+    economy.js          price model (seeded, per port/good/epoch)
+    events.js           sea-encounter resolution
+    quests.js           quest construction and court offers
+    rng.js  util.js     seeded PRNG, dates, formatting
+  data/                 pure content: goods, ports, ships, crew, events, captains
+  art/                  hand-authored procedural SVG (chart, ships, icons)
+  ui/
+    app.js              shell, router, HUD, modals, toasts
+    screens/            one module per screen, registering actions
+    audio.js            synthesised sound effects (no audio files)
+styles/                 design system, HUD, screens
+public/art              generated paintings (title, offices, portraits)
+public/fonts            Cinzel, Cormorant Garamond, IM Fell English (OFL)
+tests/                  DOM-shimmed playthrough tests
+tools/                  balance simulation (sim.mjs), art previews
+```
+
+The simulation is deliberately DOM-free: `src/core` can be driven from Node
+(see `tools/sim.mjs`), which is how the economy was balanced. Saves are plain
+JSON; the RNG state lives in the save so a reloaded voyage behaves identically.
+
+### Balance notes
+
+`npm run sim` reports an "optimal trader" run: about 40 voyages take a starting
+purse of 4–6k to roughly 150–190k with weather losses included, so a careful
+human player — who also fights, quests, and pays fines — lands in the same
+order of magnitude. Legend retirement opens at 100k; the 500k ending is a
+long-haul goal.
+
+## Credits & provenance
+
+- Design brief: the YouTube video linked above; no content was copied from it
+  or from any game.
+- Fonts: [Cinzel](https://github.com/NDISCOVER/Cinzel),
+  [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) and
+  [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English), all under
+  the SIL Open Font License (see `public/fonts/OFL-*.txt`).
+- Paintings (title scene, office interiors, captain portraits) were generated
+  for this project and are original works.
+- All code, prose, worldbuilding and SVG art: original, written for this
+  repository.
+
+This is a fan-style homage to a genre, not an adaptation: the title reuses a
+genre touchstone word, but the game, its world and its content are its own.

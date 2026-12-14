@@ -1,0 +1,279 @@
+// Game state construction, persistence and derived values.
+import { CAPTAINS, CAPTAINS_BY_ID } from '../data/captains.js';
+import { SHIPS_BY_ID } from '../data/ships.js';
+import { PORTS_BY_ID } from '../data/ports.js';
+import { hashString } from './rng.js';
+import { clamp, deepClone } from './util.js';
+
+export const SAVE_KEY = 'tradewinds-reimagined:save:v1';
+export const SAVE_VERSION = 1;
+
+export function newGame(captainId) {
+  const captain = CAPTAINS_BY_ID[captainId] || CAPTAINS[0];
+  const seed = `verge-${captainId}-${Date.now().toString(36)}`;
+  const state = {
+    version: SAVE_VERSION,
+    seed,
+    rng: hashString(seed),
+    captainId: captain.id,
+    captain: {
+      name: captain.name,
+      title: captain.title,
+      stats: { ...captain.stats },
+      bonus: captain.bonus,
+    },
+    day: 1,
+    // Start money differs by captain; every captain also starts with a ship.
+    money: captainStartMoney(captain.id),
+    debt: 0,
+    ship: {
+      id: 'sloop',
+      name: 'The Quiet Ledger',
+      hull: SHIPS_BY_ID.sloop.hull,
+      maxHull: SHIPS_BY_ID.sloop.hull,
+      crew: SHIPS_BY_ID.sloop.crew,
+      maxCrew: SHIPS_BY_ID.sloop.crew,
+      guns: SHIPS_BY_ID.sloop.guns,
+      upgrades: [],
+      fleet: [],
+    },
+    cargo: {},
+    capacity: SHIPS_BY_ID.sloop.hold,
+    officers: [],
+    relics: [],
+    port: 'gullhaven',
+    flags: {},
+    rep: { crown: 0, guild: 10, free: 0 },
+    stamina: 100,
+    maxStamina: 100,
+    heat: 0,
+    morale: 60,
+    rumour: null,
+    rumours: [],
+    quests: [],
+    log: [],
+    charts: {},
+    discovered: ['gullhaven', 'crescent', 'tidegate', 'ketah'],
+    letters: [],
+    stats: {
+      daysAtSea: 0,
+      portsVisited: new Set(),
+      battles: 0,
+      battlesWon: 0,
+      bestSale: 0,
+      biggestHull: 0,
+      quests: 0,
+    },
+    tutorialSeen: {},
+    settings: { sound: true, reduceMotion: false },
+    ending: null,
+  };
+  state.stats.portsVisited = new Set([state.port]);
+  // apply per-captain starting flavour
+  if (captain.id === 'seraphine') {
+    state.ship.name = 'The Longitude';
+    state.relics.push('brass_astrolabe');
+    state.rep.crown = -6;
+  } else if (captain.id === 'idris') {
+    state.ship.name = 'The Salt Debt';
+    state.rep.free = -8;
+    state.rep.crown = 6;
+  } else {
+    state.ship.name = 'The Quiet Ledger';
+    state.rep.guild = 18;
+  }
+  // Starting quests (one per captain, tying their origin into play).
+  state.quests.push(starterQuest(captain.id));
+  return state;
+}
+
+function captainStartMoney(id) {
+  if (id === 'mara') return 6000;
+  if (id === 'seraphine') return 5000;
+  if (id === 'idris') return 4000;
+  return 5000;
+}
+
+function starterQuest(captainId) {
+  const base = {
+    id: 'starter',
+    kind: 'story',
+    title: 'A Beginning',
+    stages: [],
+    stage: 0,
+    accepted: 1,
+  };
+  if (captainId === 'mara') {
+    return {
+      ...base,
+      title: 'The Missing Sister',
+      giver: 'Mara Vell',
+      desc: 'Your sister Iora was last seen at Port Crescent, keeping the Guild’s books. Find out who is holding her, and why the ledger’s pages end mid-sentence.',
+      stages: [
+        { id: 'reach', text: 'Make port in Port Crescent and ask about Iora.', done: 0 },
+        { id: 'money', text: 'Amass 15,000 crowns to buy her contract.', done: 0, requireMoney: 15000 },
+        { id: 'freedom', text: 'Return to Port Crescent and pay the Guild.', done: 0 },
+      ],
+      reward: { money: 2500, rep: { guild: 8 }, log: 'Iora is free. Somewhere behind her eyes, the sea is still counting.' },
+    };
+  }
+  if (captainId === 'idris') {
+    return {
+      ...base,
+      title: 'The Brother’s Wake',
+      giver: 'Idris Kahal',
+      desc: 'Your brother Kallu vanished collecting a debt on the Salt Guild’s behalf. The debt was never paid. Find out what became of him.',
+      stages: [
+        { id: 'reach', text: 'Make port in Ketah Bazaar and ask the Free Captains.', done: 0 },
+        { id: 'relic', text: 'Recover a relic the Captain’s Court wants — any relic will do.', done: 0 },
+        { id: 'return', text: 'Return to Ketah Bazaar with the relic.', done: 0 },
+      ],
+      reward: { money: 1800, rep: { free: 12 }, log: 'The Captain’s Court tells you where Kallu went. You do not sleep that night.' },
+    };
+  }
+  return {
+    ...base,
+    title: 'The Stolen Chart',
+    giver: 'Seraphine Quill',
+    desc: 'Your father’s charts were sold to the Crown at Ironhold. Recover the survey that shows the safe channels east of the Far Shoals.',
+    stages: [
+      { id: 'reach', text: 'Make port in Ironhold and find the Admiralty’s survey office.', done: 0 },
+      { id: 'papers', text: 'Obtain a letter of passage from the Governor’s office (or bribe the clerk).', done: 0 },
+      { id: 'return', text: 'Return to Ironhold and present it.', done: 0 },
+    ],
+    reward: { money: 2200, rep: { crown: 10 }, log: 'The survey is yours — and with it, a channel the Crown’s frigates cannot follow.' },
+  };
+}
+
+export function saveState(state) {
+  const clone = deepClone(state);
+  clone.stats.portsVisited = Array.from(state.stats.portsVisited || []);
+  clone.log = (state.log || []).slice(-200);
+  localStorage.setItem(SAVE_KEY, JSON.stringify(clone));
+}
+
+export function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== SAVE_VERSION) return null;
+    parsed.stats.portsVisited = new Set(parsed.stats.portsVisited || []);
+    // Guard against partial saves from older builds.
+    parsed.rumours = parsed.rumours || [];
+    parsed.quests = parsed.quests || [];
+    parsed.discovered = parsed.discovered || ['gullhaven'];
+    parsed.relics = parsed.relics || [];
+    parsed.officers = parsed.officers || [];
+    parsed.letters = parsed.letters || [];
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSave() {
+  localStorage.removeItem(SAVE_KEY);
+}
+
+export function hasSave() {
+  return !!localStorage.getItem(SAVE_KEY);
+}
+
+// --- Derived values -------------------------------------------------------
+
+export function shipDef(state) {
+  return SHIPS_BY_ID[state.ship.id] || SHIPS_BY_ID.sloop;
+}
+
+export function cargoUsed(state) {
+  return Object.values(state.cargo).reduce((s, n) => s + n, 0);
+}
+
+export function cargoFree(state) {
+  return Math.max(0, state.capacity - cargoUsed(state));
+}
+
+export function fleetPower(state) {
+  const s = shipDef(state);
+  const upgradeGuns = state.ship.upgrades.includes('longnines') ? 3 : 0;
+  return Math.round((state.ship.guns + upgradeGuns) * (s.hull / 62) * (state.ship.hull / state.ship.maxHull));
+}
+
+export function upkeepPerDay(state) {
+  const base = shipDef(state).upkeep;
+  const crewShare = Math.round(state.ship.crew * 0.22);
+  return base + crewShare;
+}
+
+export function netWorth(state) {
+  const cargoValue = Object.entries(state.cargo).reduce((s, [id, qty]) => s + qty * 40, 0);
+  return state.money + cargoValue - state.debt;
+}
+
+export function captainStats(state) {
+  const s = { ...state.captain.stats };
+  const bonusStat = state.captain.bonus?.stat;
+  if (bonusStat) s[bonusStat] = (s[bonusStat] || 0) + (state.captain.bonus.value || 0);
+  // Relics and morale sway checks.
+  if (state.relics?.includes('drowned_crown')) s.nerve += 4;
+  if (state.relics?.includes('brass_astrolabe')) s.seamanship += 5;
+  if (state.officers?.includes('navigator')) s.seamanship += 4;
+  if (state.relics?.includes('bosun_whistle')) s.charisma += 3;
+  if (state.morale >= 75) s.charisma += 3;
+  if (state.morale <= 25) s.charisma -= 4;
+  return s;
+}
+
+export function rankOf(state) {
+  const w = netWorth(state);
+  if (w >= 250000) return { rank: 7, name: 'Pirate Queen' };
+  if (w >= 120000) return { rank: 6, name: 'Sea Baron' };
+  if (w >= 60000) return { rank: 5, name: 'Merchant Prince' };
+  if (w >= 30000) return { rank: 4, name: 'Wealthy Trader' };
+  if (w >= 15000) return { rank: 3, name: 'Shipmaster' };
+  if (w >= 6000) return { rank: 2, name: 'Free Trader' };
+  return { rank: 1, name: 'Deckhand' };
+}
+
+export function factionLabel(rep) {
+  if (rep >= 40) return 'Champion';
+  if (rep >= 20) return 'Trusted';
+  if (rep >= 5) return 'Friendly';
+  if (rep > -5) return 'Neutral';
+  if (rep > -20) return 'Distrusted';
+  if (rep > -40) return 'Hostile';
+  return 'Hunted';
+}
+
+export function portOf(state) {
+  return PORTS_BY_ID[state.port] || PORTS_BY_ID.gullhaven;
+}
+
+export function addLog(state, text, kind = 'info') {
+  state.log.unshift({ day: state.day, text, kind, id: `${state.day}-${Math.random().toString(36).slice(2, 6)}` });
+  if (state.log.length > 200) state.log.pop();
+}
+
+export function addCargo(state, goodId, qty) {
+  state.cargo[goodId] = (state.cargo[goodId] || 0) + qty;
+  if (state.cargo[goodId] <= 0) delete state.cargo[goodId];
+}
+
+export function adjustRep(state, changes) {
+  const gain = state.relics?.includes('drowned_crown') ? 1.5 : 1;
+  for (const [faction, delta] of Object.entries(changes || {})) {
+    if (!(faction in state.rep)) continue;
+    state.rep[faction] = clamp(state.rep[faction] + delta * gain, -100, 100);
+  }
+}
+
+// Total cargo value at current port's sell prices (requires economy).
+export function clampAll(state) {
+  state.stamina = clamp(state.stamina, 0, state.maxStamina);
+  state.morale = clamp(state.morale, 0, 100);
+  state.heat = clamp(state.heat, 0, 100);
+  for (const f of Object.keys(state.rep)) state.rep[f] = clamp(state.rep[f], -100, 100);
+  if (state.money < 0) state.money = 0;
+  if (state.ship.hull < 1) state.ship.hull = 1;
+}
