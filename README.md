@@ -11,6 +11,27 @@ The brief came from a video about a 20-year-old pirate trading game
 buy low and sell high, sail between ports, fight or flee, bribe the authorities,
 chase quests from governors, and grow from a deckhand into a pirate legend.
 
+## Two builds, one game
+
+The game exists twice, from the same design and the same content:
+
+| | Web | Godot |
+| --- | --- | --- |
+| Source | `src/` — plain ES modules + DOM | `godot/` — Godot 4.7.2, GDScript |
+| Play | `npm start` → :5173 | `godot --path godot` |
+| Ships as | `_site/` (static) | `_site/godot/` (wasm) |
+| Tests | `npm test` | `godot --headless -s res://tests/smoke.gd` |
+
+Both are deployed to Pages. The Godot edition is the engine-native port; see
+[`godot/README.md`](godot/README.md) for its rules suite and layout.
+
+```bash
+# Godot: run, test, or export for the web
+godot --path godot
+godot --headless --path godot -s res://tests/smoke.gd
+tools/build-godot.sh          # -> godot/build/web/, then picked up by npm run build
+```
+
 ## Play
 
 ```bash
@@ -38,6 +59,14 @@ resolve to the wrong place. `tools/build-site.mjs` mirrors the dev server's
 layout into `_site/` and rewrites those URLs to be relative, then sweeps the
 output to prove none are left. The workflow builds and deploys `_site/` on every
 push to `main`.
+
+The Godot build is exported **in CI**, not committed: `index.wasm` alone is
+~40 MB. `tools/build-godot.sh` produces it, and `tools/build-site.mjs` copies
+the result to `_site/godot/` when present. Set a `GODOT_WEB_TEMPLATES_URL`
+repository secret for CI to build it; without one, the web build deploys alone
+and the step is skipped cleanly. The export uses the **no-threads** web
+template, because threaded builds require `SharedArrayBuffer` and
+cross-origin-isolation headers that Pages cannot send.
 
 `npm start` still runs the same source live from the repo root on
 `http://localhost:5173`.

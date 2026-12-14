@@ -1,0 +1,194 @@
+extends Control
+
+## The title screen: three captains, a sea, and a promise. Also the only
+## place the game ever reads a save from disk.
+
+var game
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
+
+
+func _build() -> void:
+	for c in get_children():
+		c.queue_free()
+
+	var bg := TitleArt.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 56)
+	margin.add_theme_constant_override("margin_right", 56)
+	margin.add_theme_constant_override("margin_top", 44)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	add_child(margin)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(col)
+
+	var mark := Ui.label("A CLEAN-ROOM REIMAGINING", 14, SeaTheme.BRASS)
+	col.add_child(mark)
+	col.add_child(Ui.label("Tradewinds", 64, SeaTheme.PARCHMENT, SeaTheme.black_font()))
+	col.add_child(Ui.label("A Voyage of Fortune", 26, SeaTheme.BRASS_HI, SeaTheme.display_font()))
+	col.add_child(Ui.prose("Twelve harbours across three seas. Buy low, sell high, run contraband past the Crown, "
+		+ "and grow a sloop into a fleet. Everything here — the ports, the captains, the prose — was written for this game."))
+
+	col.add_child(Ui.line())
+
+	var has_save := GameState.has_save()
+	if has_save:
+		var row := Ui.hbox(12)
+		var cont := Ui.button("Continue your voyage", true)
+		cont.pressed.connect(func(): game.continue_game())
+		row.add_child(cont)
+		var fresh := Ui.button("New voyage")
+		fresh.pressed.connect(func(): _show_captains())
+		row.add_child(fresh)
+		col.add_child(row)
+	else:
+		col.add_child(Ui.display("Choose your captain", 26, SeaTheme.BRASS_HI))
+		col.add_child(_captain_row())
+
+	var foot := Ui.hbox(14)
+	foot.add_theme_constant_override("separation", 14)
+	foot.add_child(Ui.small("Godot 4.7.2 · runs fully offline once loaded · saves to your browser's storage", SeaTheme.MUTED))
+	foot.add_child(Ui.spacer())
+	var credits := Ui.button("Credits")
+	credits.pressed.connect(_show_credits)
+	foot.add_child(credits)
+	col.add_child(foot)
+
+
+func _show_captains() -> void:
+	_build()
+
+
+func _captain_row() -> Control:
+	var row := Ui.hbox(14)
+	for cap in Data.CAPTAINS:
+		var card := Ui.panel(Color(cap.accent))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var body := Ui.vbox(8)
+		card.add_child(body)
+		body.add_child(Ui.label(str(cap.name), 26, SeaTheme.PARCHMENT, SeaTheme.display_font()))
+		body.add_child(Ui.label(str(cap.title), 17, Color(cap.accent)))
+		body.add_child(Ui.prose(str(cap.blurb)))
+		var stats := Ui.hbox(10)
+		for key in ["seamanship", "charisma", "nerve", "guile"]:
+			var v := int(cap.stats.get(key, 0))
+			var box := Ui.vbox(-4)
+			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var cap_l := Ui.nowrap(str(key).substr(0, 3).to_upper(), 12, SeaTheme.MUTED)
+			box.add_child(cap_l)
+			box.add_child(Ui.nowrap(str(v), 20, SeaTheme.PARCHMENT))
+			stats.add_child(box)
+		body.add_child(stats)
+		body.add_child(Ui.small("Starts with %s" % Ui.money(int(cap.start_money)), SeaTheme.GOLD))
+		var push := Control.new()
+		push.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body.add_child(push)
+		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
+		var b := Ui.button("Sail as %s" % str(cap.name).split(" ")[0], true)
+		var cid := str(cap.id)
+		b.pressed.connect(func(): game.start_game(cid))
+		body.add_child(b)
+		row.add_child(card)
+	return row
+
+
+func _show_credits() -> void:
+	var panel: Control = game.modal_panel(620)
+	var body := Ui.vbox(10)
+	panel.add_child(body)
+	body.add_child(Ui.heading("Credits", 28))
+	body.add_child(Ui.prose("Tradewinds is an original work. Every name, harbour, commodity and line of prose "
+		+ "in it was written for this project; no assets or text are taken from any published game."))
+	body.add_child(Ui.line())
+	body.add_child(Ui.small("Type — Cinzel and Cormorant (SIL Open Font License)", SeaTheme.MUTED))
+	body.add_child(Ui.small("Illustration — drawn and generated for this project", SeaTheme.MUTED))
+	body.add_child(Ui.small("Engine — Godot 4.7.2 stable, GL Compatibility renderer", SeaTheme.MUTED))
+	body.add_child(Ui.line())
+	var row := Ui.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	var close := Ui.button("Back", true)
+	close.pressed.connect(func(): game.close_modal())
+	row.add_child(close)
+	body.add_child(row)
+	game.show_modal(panel)
+
+
+# --- Background art -------------------------------------------------------
+
+class TitleArt:
+	extends Control
+
+	var t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(true)
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var s := size
+		# Sky: dusk over deep water.
+		var bands := 40
+		for i in bands:
+			var f := float(i) / bands
+			var c := Color("#0a1c22").lerp(Color("#173a40"), f)
+			if f > 0.55:
+				c = Color("#173a40").lerp(Color("#0a2028"), (f - 0.55) / 0.45)
+			draw_rect(Rect2(0, s.y * f, s.x, s.y / bands + 1.0), c, true)
+
+		# Low sun, a brass disc half-swallowed by the sea.
+		var sun := Vector2(s.x * 0.74, s.y * 0.58)
+		for i in 22:
+			var r := 30.0 + i * 12.0
+			var a := 0.030 * (1.0 - i / 22.0)
+			draw_circle(sun, r, Color(SeaTheme.BRASS_HI.r, SeaTheme.BRASS_HI.g, SeaTheme.BRASS_HI.b, a))
+		draw_circle(sun, 26.0, Color("#e8c98a"))
+
+		# Sea, with slow swells.
+		var horizon := s.y * 0.60
+		draw_rect(Rect2(0, horizon, s.x, s.y - horizon), Color("#081b21"), true)
+		for i in 26:
+			var y := horizon + pow(float(i) / 26.0, 1.5) * (s.y - horizon)
+			var amp := 2.0 + i * 0.45
+			var pts := PackedVector2Array()
+			var x := 0.0
+			while x <= s.x:
+				pts.append(Vector2(x, y + sin(x / 190.0 + t * 0.5 + i) * amp))
+				x += 22.0
+			draw_polyline(pts, Color(SeaTheme.SAGE.r, SeaTheme.SAGE.g, SeaTheme.SAGE.b, 0.05 + 0.02 * (1.0 - i / 26.0)), 1.2)
+
+		# A distant ship on the horizon, becalmed, lantern lit.
+		var ship_pt := Vector2(s.x * 0.80, horizon - 4)
+		var dcol := Color(0.02, 0.05, 0.06, 0.85)
+		draw_colored_polygon(PackedVector2Array([
+			ship_pt + Vector2(-26, 0), ship_pt + Vector2(26, 0),
+			ship_pt + Vector2(18, 7), ship_pt + Vector2(-18, 7)]), dcol)
+		draw_line(ship_pt + Vector2(0, 0), ship_pt + Vector2(0, -42), dcol, 1.5)
+		draw_colored_polygon(PackedVector2Array([
+			ship_pt + Vector2(1, -40), ship_pt + Vector2(20, -14), ship_pt + Vector2(1, -14)]), dcol)
+		draw_colored_polygon(PackedVector2Array([
+			ship_pt + Vector2(-1, -36), ship_pt + Vector2(-16, -14), ship_pt + Vector2(-1, -14)]), dcol)
+		var flick := 0.55 + 0.45 * sin(t * 3.1)
+		draw_circle(ship_pt + Vector2(0, -44), 2.2, Color(SeaTheme.BRASS_HI.r, SeaTheme.BRASS_HI.g, SeaTheme.BRASS_HI.b, flick))
+
+		# Vignette.
+		for i in 8:
+			var a := 0.05 * (1.0 - i / 8.0)
+			draw_rect(Rect2(i * 3, i * 3, s.x - i * 6, s.y - i * 6), Color(0, 0, 0, a), false, 6.0)

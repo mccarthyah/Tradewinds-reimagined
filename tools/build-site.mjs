@@ -6,6 +6,10 @@
 // URLs like /art/title.jpg would resolve to the wrong place. This script mirrors
 // the dev server's layout into _site/ and rewrites those URLs to be relative.
 //
+// If a Godot web export has been produced (godot/build/web/), it is copied to
+// _site/godot/ as a second, engine-native build of the same game. The export is
+// deliberately NOT committed: it is a 40 MB wasm payload, and CI builds it.
+//
 // Usage: node tools/build-site.mjs
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
@@ -72,6 +76,20 @@ for (const file of await walk(OUT)) {
   const text = await readFile(file, 'utf8');
   const hits = text.match(/(url\(|src=|href=)[\"']?\/(art|fonts|styles|src)\//g);
   if (hits) leftovers.push(`${relative(OUT, file)}: ${hits.slice(0, 3).join(', ')}`);
+}
+
+// Optional: the Godot build, if one has been exported into the repo.
+const GODOT_EXPORT = join(ROOT, 'godot', 'build', 'web');
+try {
+  await cp(GODOT_EXPORT, join(OUT, 'godot'), {
+    recursive: true,
+    filter: (src) => !src.endsWith('.import'),
+  });
+  const godotFiles = await walk(join(OUT, 'godot'));
+  say(`included the Godot build (${godotFiles.length} files) at /godot/`);
+} catch (err) {
+  if (err.code !== 'ENOENT') throw err;
+  say('no Godot build present (godot/build/web/), skipping /godot/');
 }
 
 // Jekyll ignores files/dirs beginning with an underscore (and we have none, but

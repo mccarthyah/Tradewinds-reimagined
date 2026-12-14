@@ -1,0 +1,142 @@
+extends Control
+
+## The Governor's office and the counting house: the two places where money
+## buys you a cleaner name, and the Guild lends you coin at a price.
+
+var game
+
+func refresh() -> void:
+	if game == null or game.state == null:
+		return
+	for c in get_children():
+		c.queue_free()
+	var st: GameState = game.state
+	var p := Data.port(st.port)
+
+	var scroll := Ui.scroll(Ui.vbox(14))
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(scroll)
+	var col: VBoxContainer = scroll.get_child(0)
+
+	col.add_child(Ui.heading("The Governor's Office", 34))
+	col.add_child(Ui.small("%s  ·  Letters of marque, pardons, and the occasional discreet errand." % p.name, SeaTheme.BRASS))
+
+	# --- Standing
+	var stand := Ui.panel()
+	col.add_child(stand)
+	var sc := Ui.vbox(8)
+	stand.add_child(sc)
+	sc.add_child(Ui.display("Your Standing", 25))
+	var reps := Ui.hbox(12)
+	for fid in ["crown", "guild", "free"]:
+		var f: Dictionary = Data.FACTIONS[fid]
+		var v := int(st.rep.get(fid, 0))
+		var box := Ui.vbox(-2)
+		box.add_child(Ui.small(f.get("short", fid).to_upper(), Color(f.color)))
+		box.add_child(Ui.label("%s (%+d)" % [st.faction_label(v), v], 18, Ui.rep_color(v)))
+		reps.add_child(box)
+	sc.add_child(reps)
+	sc.add_child(Ui.small("Heat %d — the Crown's interest in your cargo. It cools at sea and after a pardon." % st.heat, SeaTheme.MUTED))
+
+	# --- Papers
+	col.add_child(Ui.line())
+	col.add_child(Ui.display("Papers & Pardons", 26))
+	var papers := Ui.vbox(6)
+	col.add_child(papers)
+
+	var letter_card := Ui.panel()
+	var lrow := Ui.hbox(12)
+	letter_card.add_child(lrow)
+	var ltxt := Ui.vbox(-2)
+	ltxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ltxt.add_child(Ui.label("Letter of Passage", 19))
+	ltxt.add_child(Ui.small("Cools your heat by 12 and warms the Crown to you. 2,400 crowns.", SeaTheme.MUTED))
+	lrow.add_child(ltxt)
+	var lb := Ui.button(Ui.money(2400))
+	lb.disabled = st.money < 2400
+	lb.pressed.connect(func(): game.do_action(Actions.buy_letter_of_passage(st)))
+	lrow.add_child(lb)
+	papers.add_child(letter_card)
+
+	var pardon_cost := 3200 + maxi(0, -int(st.rep.crown)) * 60
+	var pardon_card := Ui.panel()
+	var prow := Ui.hbox(12)
+	pardon_card.add_child(prow)
+	var ptxt := Ui.vbox(-2)
+	ptxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ptxt.add_child(Ui.label("Governor's Pardon", 19))
+	ptxt.add_child(Ui.small("Wipes your heat to zero and sets your Crown standing to at least +10.", SeaTheme.MUTED))
+	prow.add_child(ptxt)
+	var pb := Ui.button(Ui.money(pardon_cost))
+	pb.disabled = st.money < pardon_cost
+	pb.pressed.connect(func(): game.do_action(Actions.request_pardon(st)))
+	prow.add_child(pb)
+	papers.add_child(pardon_card)
+
+	# --- Counting house
+	col.add_child(Ui.line())
+	col.add_child(Ui.display("The Counting House", 26))
+	var bank_card := Ui.panel()
+	col.add_child(bank_card)
+	var bc := Ui.vbox(8)
+	bank_card.add_child(bc)
+	bc.add_child(Ui.small("Banked %s  ·  Debt %s  ·  Interest 0.9%% a week (purser: 1.05%%)" % [
+		Ui.money(int(st.bank)), Ui.money(st.debt)], SeaTheme.MUTED))
+
+	var amounts := [500, 1000, 2500]
+	var brow := Ui.hbox(8)
+	for amt in amounts:
+		var b := Ui.button("Deposit %s" % Ui.money(amt))
+		b.disabled = st.money < amt
+		b.pressed.connect(func(): game.do_action(Actions.bank_deposit(st, amt)))
+		brow.add_child(b)
+	for amt in amounts:
+		var b := Ui.button("Withdraw %s" % Ui.money(amt))
+		b.disabled = int(st.bank) < amt
+		b.pressed.connect(func(): game.do_action(Actions.bank_withdraw(st, amt)))
+		brow.add_child(b)
+	bc.add_child(brow)
+
+	var loan_limit := 4000 + maxi(0, int(st.rep.guild)) * 60
+	bc.add_child(Ui.line())
+	bc.add_child(Ui.small("Guild credit to %s (limit %s, 12%% fee on each draw)" % [
+		Ui.money(loan_limit), Ui.money(loan_limit)], SeaTheme.MUTED))
+	var lrow2 := Ui.hbox(8)
+	for amt in [1000, 2000, 4000]:
+		var b := Ui.button("Borrow %s" % Ui.money(amt))
+		b.disabled = st.debt + amt > loan_limit
+		b.pressed.connect(func(): game.do_action(Actions.take_loan(st, amt)))
+		lrow2.add_child(b)
+	var repay := Ui.button("Repay %s" % Ui.money(mini(st.money, st.debt)))
+	repay.disabled = st.debt <= 0 or st.money <= 0
+	repay.pressed.connect(func(): game.do_action(Actions.repay_loan(st, mini(st.money, st.debt))))
+	lrow2.add_child(repay)
+	bc.add_child(lrow2)
+
+	# --- Quests
+	if not st.quests.is_empty():
+		col.add_child(Ui.line())
+		col.add_child(Ui.display("Errands & Letters", 26))
+		for q in st.quests:
+			var done := int(q.get("done", 0)) == 1
+			var card := Ui.panel(SeaTheme.GOOD if done else SeaTheme.BRASS)
+			var body := Ui.vbox(4)
+			card.add_child(body)
+			body.add_child(Ui.label(str(q.title), 20, SeaTheme.GOOD if done else SeaTheme.BRASS_HI))
+			body.add_child(Ui.small("From %s" % str(q.get("giver", "the Governor's office")), SeaTheme.MUTED))
+			body.add_child(Ui.prose(str(q.get("desc", ""))))
+			for i in q.stages.size():
+				var stage: Dictionary = q.stages[i]
+				var state_mark := "—"
+				var colr := SeaTheme.MUTED
+				if i < int(q.stage):
+					state_mark = "✓"
+					colr = SeaTheme.GOOD
+				elif i == int(q.stage):
+					state_mark = "•"
+					colr = SeaTheme.BRASS_HI
+				var line := Ui.hbox(8)
+				line.add_child(Ui.label(state_mark, 18, colr))
+				line.add_child(Ui.flow(str(stage.text), 17, colr))
+				body.add_child(line)
+			col.add_child(card)
