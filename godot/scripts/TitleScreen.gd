@@ -46,7 +46,21 @@ func _build(choosing := false) -> void:
 	scroll.add_child(col)
 
 	var mark := Ui.label("A CLEAN-ROOM REIMAGINING", 14, SeaTheme.BRASS)
-	col.add_child(mark)
+	var masthead := Ui.hbox(9)
+	var emblem := TextureRect.new()
+	emblem.texture = SeaTheme.texture("res://assets/art/menu/emblem.svg")
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.custom_minimum_size = Vector2(36, 36)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	masthead.add_child(emblem)
+	masthead.add_child(mark)
+	masthead.add_child(Ui.spacer())
+	var credits := Ui.button("Credits")
+	Ui.decorate_menu(credits, "credits", true)
+	credits.pressed.connect(_show_credits)
+	masthead.add_child(credits)
+	col.add_child(masthead)
 	col.add_child(Ui.label("Tradewinds", 56, SeaTheme.PARCHMENT, SeaTheme.black_font()))
 	col.add_child(Ui.label("A Voyage of Fortune", 24, SeaTheme.BRASS_HI, SeaTheme.display_font()))
 	var invitation := Ui.prose("Twelve harbours. Three seas. Build a fleet and make your fortune.")
@@ -60,10 +74,12 @@ func _build(choosing := false) -> void:
 	var has_save := GameState.has_save(game.save_path)
 	if has_save and not choosing:
 		var row := Ui.hbox(12)
-		var cont := Ui.button("Continue your voyage", true)
+		var cont := Ui.button("Continue your voyage")
+		Ui.decorate_menu(cont, "continue", false, true)
 		cont.pressed.connect(func(): game.continue_game())
 		row.add_child(cont)
 		var fresh := Ui.button("New voyage")
+		Ui.decorate_menu(fresh, "new")
 		fresh.pressed.connect(func(): _show_captains())
 		row.add_child(fresh)
 		col.add_child(row)
@@ -77,17 +93,13 @@ func _build(choosing := false) -> void:
 		cards.get_child(0).grab_focus.call_deferred()
 		if has_save:
 			var back := Ui.button("Back to saved voyage")
+			Ui.decorate_menu(back, "back")
 			back.pressed.connect(func(): _build())
 			col.add_child(back)
 
-	var foot := Ui.hbox(14)
-	foot.add_theme_constant_override("separation", 14)
-	foot.add_child(Ui.small("Your voyage saves automatically on this device.", SeaTheme.PARCHMENT))
-	foot.add_child(Ui.spacer())
-	var credits := Ui.button("Credits")
-	credits.pressed.connect(_show_credits)
-	foot.add_child(credits)
-	col.add_child(foot)
+	if has_save and not choosing:
+		col.add_child(Ui.small("Your voyage saves automatically on this device.", SeaTheme.PARCHMENT))
+
 
 
 func _show_captains() -> void:
@@ -143,7 +155,16 @@ func _captain_row() -> Control:
 				else:
 					game.start_game(cid))
 		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
-		body.add_child(Ui.small("Sail as %s" % str(cap.name).split(" ")[0], SeaTheme.BRASS_HI))
+		var action := Ui.hbox(6)
+		var sail := TextureRect.new()
+		sail.texture = SeaTheme.texture("res://assets/art/menu/new.svg")
+		sail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sail.custom_minimum_size = Vector2(20, 20)
+		sail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		action.add_child(sail)
+		action.add_child(Ui.small("Sail as %s" % str(cap.name).split(" ")[0], SeaTheme.BRASS_HI))
+		body.add_child(action)
 		row.add_child(card)
 	return row
 

@@ -60,6 +60,8 @@ func _run() -> void:
 func _journey() -> bool:
 	await _open()
 	check(root.gui_get_focus_owner() != null, "captain selection focus")
+	for id in ["continue", "new", "back", "credits", "emblem", "plate-normal", "plate-hover", "plate-pressed", "plate-primary", "plate-primary-hover"]:
+		check(SeaTheme.texture("res://assets/art/menu/%s.svg" % id) != null, "menu artwork loads " + id)
 	for item in Data.SHIPS + Data.CONSORTS + Data.RELICS + Data.UPGRADES + Data.GOODS + Data.PORTS + [{"id":"verge"}, {"id":"raider"}, {"id":"patrol"}]:
 		var tex := SeaTheme.texture("res://assets/art/illustrations/%s.svg" % item.id)
 		check(tex != null and tex.get_width() > 0, "illustration loads " + str(item.id))
@@ -80,6 +82,10 @@ func _journey() -> bool:
 		check(SeaTheme.texture("res://assets/art/illustrations/seal-%s.svg" % fid) != null, "faction seal loads " + fid)
 	ui.start_game("mara")
 	await process_frame
+	for button in ui.tab_bar.get_children():
+		check(button.icon != null and button.get_theme_stylebox("normal") is StyleBoxTexture,
+			"illustrated navigation button " + button.text)
+		check(button.position.x + button.size.x <= 1244, "navigation button fits " + button.text)
 	for tab in ui.screens:
 		ui.go(tab)
 		await process_frame

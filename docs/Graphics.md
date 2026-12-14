@@ -17,6 +17,8 @@ The Godot edition covers all seven priorities from the original review. The tabl
 
 ## What is covered
 
+- Godot has illustrated title controls and navigation tabs, with five scalable button plates and a matching compass emblem for the title, app icon and boot splash. Regenerate the menu SVGs with `node tools/draw-menu.mjs`, then refresh the boot PNG with `godot --headless --path godot --script ../tools/draw-boot-emblem.gd`.
+
 - All 10 encounters at sea have story illustrations in both editions. The matching JPEGs live in `public/art/encounters/` and `godot/assets/art/encounters/`, keyed by event ID.
 - All 12 ports have an individual chart landmark that also appears in the animated harbour. The terrain behind the skyline still shares the same visual structure.
 - The chart includes coastlines, shallows, ports, survey lines and the selected course.

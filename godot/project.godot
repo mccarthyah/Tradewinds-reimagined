@@ -11,8 +11,9 @@ config/version="1.0.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.0235294, 0.0862745, 0.105882, 1)
-boot_splash/show_image=false
-config/icon="res://assets/art/favicon.svg"
+boot_splash/image="res://assets/art/menu/emblem.png"
+boot_splash/use_filter=true
+config/icon="res://assets/art/menu/emblem.svg"
 
 [display]
 

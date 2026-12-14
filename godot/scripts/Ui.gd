@@ -66,6 +66,27 @@ static func button(text: String, primary := false) -> Button:
 		b.add_theme_stylebox_override("pressed", hot)
 	return b
 
+## Nine-slice plates keep engraved corners crisp as labels change width.
+static func decorate_menu(b: Button, icon_id: String, compact := false, primary := false) -> void:
+	b.icon = SeaTheme.texture("res://assets/art/menu/%s.svg" % icon_id)
+	b.add_theme_constant_override("icon_max_width", 22 if compact else 26)
+	b.add_theme_constant_override("h_separation", 7 if compact else 10)
+	var variants := {"normal": "primary" if primary else "normal",
+		"hover": "primary-hover" if primary else "hover", "pressed": "pressed", "hover_pressed": "pressed"}
+	for state in variants:
+		var tex := SeaTheme.texture("res://assets/art/menu/plate-%s.svg" % variants[state])
+		if tex == null:
+			continue
+		var plate := StyleBoxTexture.new()
+		plate.texture = tex
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			plate.set_texture_margin(side, 12)
+			plate.set_content_margin(side, 11 if compact else 16)
+		b.add_theme_stylebox_override(state, plate)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(state, SeaTheme.PARCHMENT)
+
+
 static func panel(accent := SeaTheme.BRASS) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", SeaTheme.card(accent))

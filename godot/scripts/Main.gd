@@ -191,6 +191,7 @@ func _build_tabs() -> void:
 	for t in TABS:
 		var b := Button.new()
 		b.text = t.label
+		Ui.decorate_menu(b, t.id, true)
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", SeaTheme.display_font())
