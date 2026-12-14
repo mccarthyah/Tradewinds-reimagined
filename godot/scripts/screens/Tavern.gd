@@ -56,6 +56,16 @@ func refresh() -> void:
 		var card := Ui.panel(SeaTheme.GOOD if hired else SeaTheme.BRASS)
 		var row := Ui.hbox(12)
 		card.add_child(row)
+		var art := SeaTheme.texture("res://assets/art/officers/%s.jpg" % role.id)
+		if art != null:
+			var portrait := TextureRect.new()
+			portrait.texture = art
+			portrait.custom_minimum_size = Vector2(72, 72)
+			portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(portrait)
 		var txt := Ui.vbox(-2)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_child(Ui.label(role.name, 19, SeaTheme.GOOD if hired else SeaTheme.PARCHMENT))

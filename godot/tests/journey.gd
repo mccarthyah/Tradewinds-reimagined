@@ -61,6 +61,9 @@ func _journey() -> bool:
 		for extension in ["jpg", "svg"]:
 			check(SeaTheme.texture("res://assets/art/rivals/%s.%s" % [route.art, extension]) != null,
 				"race artwork loads for " + route.name + " (" + extension + ")")
+	for role in Data.CREW_ROLES:
+		check(SeaTheme.texture("res://assets/art/officers/%s.jpg" % role.id) != null,
+			"officer portrait loads for " + role.name)
 	ui.start_game("mara")
 	await process_frame
 	for tab in ui.screens:
