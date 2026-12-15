@@ -20,21 +20,21 @@ static func label(text: String, size := 19, color := SeaTheme.PARCHMENT, font: F
 ## Body text that reflows. Only use inside a container that hands it the full
 ## width (a VBox, a Panel, or an entry with SIZE_EXPAND_FILL).
 static func flow(text: String, size := 19, color := SeaTheme.PARCHMENT, font: Font = null) -> Label:
-	var l := label(text, size, color, font)
+	var l := label(text, maxi(size + 2, 19), color, font)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 static func small(text: String, color := SeaTheme.MUTED) -> Label:
-	return label(text, 16, color)
+	return label(text, 18, color)
 
 ## A label that must never wrap: captions, stat keys, counters.
 static func nowrap(text: String, size := 16, color := SeaTheme.MUTED) -> Label:
-	var l := label(text, size, color)
+	var l := label(text, maxi(size, 17), color)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
 static func prose(text: String) -> Label:
-	return flow(text, 20, SeaTheme.PARCHMENT_DIM, SeaTheme.prose_font())
+	return flow(text, 22, SeaTheme.PARCHMENT, SeaTheme.prose_font())
 
 static func heading(text: String, size := 28, color := SeaTheme.BRASS_HI) -> Label:
 	return label(text, size, color, SeaTheme.display_font())
@@ -46,7 +46,7 @@ static func button(text: String, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", SeaTheme.body_font())
-	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_font_size_override("font_size", 22)
 	if primary:
 		b.add_theme_color_override("font_color", SeaTheme.INK)
 		b.add_theme_color_override("font_hover_color", SeaTheme.INK)
@@ -116,7 +116,7 @@ static func illustration(id: String, width: float, height: float) -> TextureRect
 	return pic
 
 ## Decorative art that crops to its frame without setting the parent's width.
-static func art_strip(path: String, height: float) -> Control:
+static func art_strip(path: String, height: float, fit := false) -> Control:
 	var tex := SeaTheme.texture(path)
 	if tex == null:
 		return null
@@ -127,7 +127,7 @@ static func art_strip(path: String, height: float) -> Control:
 	var image := TextureRect.new()
 	image.texture = tex
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if fit else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(image)
 	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +150,7 @@ static func spacer() -> Control:
 static func scroll(child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.follow_focus = true
+	s.scroll_deadzone = 12
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL

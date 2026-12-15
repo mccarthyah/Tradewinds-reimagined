@@ -503,9 +503,16 @@ func show_modal(node: Control) -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modal_layer.add_child(shade)
 	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.add_child(node)
-	modal_layer.add_child(centre)
+	var viewport_scroll := Ui.scroll(centre)
+	viewport_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_scroll.offset_top = 16
+	viewport_scroll.offset_bottom = -16
+	modal_layer.add_child(viewport_scroll)
+	# Keep short dialogs centered; allow tall dialogs to extend into the scroll area.
+	var fit := func(): centre.custom_minimum_size.y = viewport_scroll.size.y
+	viewport_scroll.resized.connect(fit)
+	fit.call()
 	for btn in node.find_children("*", "Button", true, false):
 		if not btn.disabled:
 			btn.grab_focus()
@@ -715,25 +722,14 @@ func _show_event(event_id: String) -> void:
 	if ev.is_empty():
 		_arrive(state.pending_voyage.to if state.pending_voyage != null else state.port)
 		return
-	var panel := modal_panel(720)
+	var panel := modal_panel(840)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", 12)
 	panel.add_child(body)
-	body.add_child(SeaTheme.heading(ev.title, 28))
-	var art := SeaTheme.texture("res://assets/art/encounters/%s.jpg" % event_id)
-	if art != null:
-		var frame := Control.new()
-		frame.custom_minimum_size.y = 200.0
-		frame.clip_contents = true
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var picture := TextureRect.new()
-		picture.texture = art
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.add_child(picture)
-		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		body.add_child(frame)
+	body.add_child(SeaTheme.heading(ev.title, 32))
+	var picture := Ui.art_strip("res://assets/art/encounters/%s.jpg" % event_id, 335.0, true)
+	if picture != null:
+		body.add_child(picture)
 	body.add_child(Ui.prose(ev.text))
 	body.add_child(Ui.line())
 

@@ -34,9 +34,9 @@ func press(label: String) -> void:
 	check(false, "Missing button " + label)
 
 func check_modal_size() -> void:
-	var panel: Control = ui.modal_layer.get_child(-1).get_child(0)
-	var rect := panel.get_global_rect()
-	check(rect.size.x <= 1280 and rect.size.y <= 800, "modal fits the game at 1280 by 800 " + str(rect))
+	var scroller: ScrollContainer = ui.modal_layer.get_child(-1)
+	var rect := scroller.get_global_rect()
+	check(rect.size.x <= 1280 and rect.size.y <= 800, "modal viewport fits the game at 1280 by 800 " + str(rect))
 
 func has_art(parent: Node, path: String) -> bool:
 	var tex := SeaTheme.texture(path)
@@ -48,6 +48,7 @@ func has_art(parent: Node, path: String) -> bool:
 	return false
 
 func _run() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var finished = await _journey()
 	GameState.clear_save(slot)
 	if is_instance_valid(ui):
@@ -108,6 +109,33 @@ func _journey() -> bool:
 				if label.text == ui.state.quests[0].stages[0].text:
 					readable = label.size.x > 250
 			check(readable, "journal objective visible with room to wrap")
+	ui._show_event("saint")
+	await process_frame
+	check_modal_size()
+	var priest := SeaTheme.texture("res://assets/art/encounters/saint.jpg")
+	var full_art := false
+	for image in ui.modal_layer.find_children("*", "TextureRect", true, false):
+		if image.texture == priest and image.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED:
+			full_art = true
+	check(full_art, "the priest illustration is shown without cropping")
+	ui.close_modal()
+	var tall := ui.modal_panel(700) as PanelContainer
+	var rows := Ui.vbox()
+	tall.add_child(rows)
+	var filler := Control.new()
+	filler.custom_minimum_size.y = 1050
+	rows.add_child(filler)
+	var bottom := Ui.button("Bottom action")
+	rows.add_child(bottom)
+	ui.show_modal(tall)
+	await process_frame
+	check_modal_size()
+	var scroll := ui.modal_layer.get_child(-1) as ScrollContainer
+	scroll.scroll_vertical = 10000
+	await process_frame
+	check(scroll.scroll_vertical > 0 and scroll.get_global_rect().encloses(bottom.get_global_rect()),
+		"tall modal scrolls to the bottom action")
+	ui.close_modal()
 	ui.go("port")
 	await process_frame
 	press("Merchant races")

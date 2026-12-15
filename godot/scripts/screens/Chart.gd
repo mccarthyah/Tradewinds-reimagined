@@ -32,7 +32,7 @@ func refresh() -> void:
 	row.add_child(map_canvas)
 
 	var side := Ui.panel()
-	side.custom_minimum_size = Vector2(374, 0)
+	side.custom_minimum_size = Vector2(460, 0)
 	row.add_child(side)
 	detail = Ui.vbox(10)
 	side.add_child(Ui.scroll(detail))
@@ -61,7 +61,7 @@ func _build_detail() -> void:
 	detail.add_child(chooser)
 	detail.add_child(Ui.heading(p.name, 30))
 	detail.add_child(game.race_button())
-	detail.add_child(Ui.label(p.epithet, 19, SeaTheme.BRASS))
+	detail.add_child(Ui.flow(p.epithet, 19, SeaTheme.BRASS))
 	var faction: Dictionary = Data.FACTIONS.get(p.faction, Data.FACTIONS.none)
 	detail.add_child(Ui.pill(faction.short, Color(faction.color)))
 	detail.add_child(Ui.line())

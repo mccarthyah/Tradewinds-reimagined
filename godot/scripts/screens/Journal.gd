@@ -31,8 +31,9 @@ func refresh() -> void:
 			var seal := Ui.contract_seal(str(q.get("kind", "")))
 			if seal != null:
 				head.add_child(seal)
-			head.add_child(Ui.label(str(q.title), 20, SeaTheme.GOOD if done else SeaTheme.BRASS_HI))
-			head.add_child(Ui.spacer())
+			var title := Ui.flow(str(q.title), 24, SeaTheme.GOOD if done else SeaTheme.BRASS_HI)
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(title)
 			head.add_child(Ui.pill("Complete" if done else "Stage %d / %d" % [mini(int(q.stage) + 1, q.stages.size()), q.stages.size()],
 				SeaTheme.GOOD if done else SeaTheme.BRASS_HI))
 			body.add_child(head)

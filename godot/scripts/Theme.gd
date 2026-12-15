@@ -36,11 +36,11 @@ static func build(root: Window) -> Theme:
 	var body := _font(FONT_BODY)
 
 	t.default_font = body
-	t.default_font_size = 19
+	t.default_font_size = 21
 
 	# --- Labels
 	t.set_font("font", "Label", body)
-	t.set_font_size("font_size", "Label", 19)
+	t.set_font_size("font_size", "Label", 21)
 	t.set_color("font_color", "Label", PARCHMENT)
 
 	# --- Panel
@@ -73,8 +73,8 @@ static func build(root: Window) -> Theme:
 	# --- Scroll
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = BRASS.darkened(0.32)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
 	sb.set_corner_radius_all(4)
 	t.set_stylebox("grabber", "VScrollBar", sb)
 	var hover := sb.duplicate() as StyleBoxFlat
