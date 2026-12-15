@@ -35,6 +35,7 @@ var tab := "chart"
 var modal_open := false
 
 var root_back: ColorRect
+var sea: Control
 var header: HBoxContainer
 var tab_bar: GridContainer
 var content: Control
@@ -51,7 +52,7 @@ var settings_open := false
 func _ready() -> void:
 	theme = SeaTheme.build(get_window())
 	_build_shell()
-	get_viewport().size_changed.connect(_layout_navigation)
+	get_viewport().size_changed.connect(_layout_navigation, CONNECT_DEFERRED)
 	_show_title()
 
 
@@ -63,7 +64,7 @@ func _build_shell() -> void:
 	root_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_back)
 
-	var sea := SeaBackdrop.new()
+	sea = SeaBackdrop.new()
 	sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sea)
 
@@ -117,10 +118,20 @@ func _build_shell() -> void:
 	add_child(title_layer)
 
 
+func _clear_screens() -> void:
+	for screen in screens.values():
+		screen.queue_free()
+	screens.clear()
+	SeaTheme.clear_texture_cache()
+
+
 func _show_title() -> void:
+	sea.hide()
 	header.visible = false
 	tab_bar.visible = false
 	content.visible = false
+	_clear_screens()
+	title_layer.show()
 	for c in title_layer.get_children():
 		c.queue_free()
 
@@ -150,13 +161,12 @@ func _enter_game() -> void:
 	title_layer.visible = false
 	for c in title_layer.get_children():
 		c.queue_free()
+	_clear_screens()
+	sea.show()
 	header.visible = true
 	tab_bar.visible = true
 	content.visible = true
 	_build_tabs()
-	for s in screens.values():
-		s.queue_free()
-	screens.clear()
 	_register_screens()
 	if state.ending != null:
 		go("career")
@@ -228,7 +238,7 @@ func _build_tabs() -> void:
 
 
 func _layout_navigation() -> void:
-	if not is_instance_valid(tab_bar) or tab_bar.get_child_count() < TABS.size() + 3:
+	if not is_instance_valid(tab_bar) or not tab_bar.visible or tab_bar.get_child_count() < TABS.size() + 3:
 		return
 	var viewport := get_viewport_rect().size
 	var portrait := viewport.y > viewport.x
@@ -399,7 +409,6 @@ func _show_ending() -> void:
 	home.pressed.connect(func():
 		close_modal()
 		state = null
-		title_layer.visible = true
 		_show_title())
 	body.add_child(home)
 	show_modal(panel)
@@ -536,7 +545,6 @@ func show_settings() -> void:
 		close_modal()
 		state = null
 		navigation_expanded = false
-		title_layer.show()
 		_show_title())
 	body.add_child(home)
 	if navigation_portrait:

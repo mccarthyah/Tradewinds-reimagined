@@ -86,8 +86,10 @@ func _journey() -> bool:
 			"torn sails load for " + ship.id)
 	for fid in ["crown", "guild", "free"]:
 		check(SeaTheme.texture("res://assets/art/illustrations/seal-%s.svg" % fid) != null, "faction seal loads " + fid)
+	var title_art: WeakRef = weakref(SeaTheme.texture(SeaTheme.ART_TITLE))
 	ui.start_game("mara")
 	await process_frame
+	check(title_art.get_ref() == null, "starting a voyage releases the title painting")
 	check(ui.tab_bar.get_child(5).position.y > ui.tab_bar.get_child(0).position.y, "navigation has room for two rows")
 	for button in ui.tab_bar.get_children():
 		check(button.get_theme_font_size("font_size") >= 30, "readable navigation label " + button.text)
@@ -260,6 +262,8 @@ func _journey() -> bool:
 	press("Save & return to title")
 	await process_frame
 	check(ui.state == null and GameState.has_save(slot), "settings saves before returning to title")
+	check(ui.screens.is_empty() and ui.content.get_child_count() == 0, "title releases voyage screens")
+	check(has_art(ui.title_layer, SeaTheme.ART_TITLE), "title painting reloads after a voyage")
 	press("Continue your voyage")
 	await process_frame
 	check(ui.state != null and ui.state.port == "crescent", "continue restores the saved voyage after settings")

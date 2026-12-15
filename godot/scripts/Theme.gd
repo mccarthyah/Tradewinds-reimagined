@@ -219,6 +219,12 @@ static func office_banner(office_id: String, height := 140.0) -> Control:
 static var _tex_cache := {}
 
 
+## Keep textures across tab refreshes, but release unused paintings when
+## switching between the title and a voyage. Live controls retain their own refs.
+static func clear_texture_cache() -> void:
+	_tex_cache.clear()
+
+
 static func texture(path: String) -> Texture2D:
 	if _tex_cache.has(path):
 		return _tex_cache[path]

@@ -11,9 +11,12 @@ var shown_port := ""
 var compact := false
 
 func _ready() -> void:
-	resized.connect(func():
-		if is_visible_in_tree() and is_instance_valid(trade_scroll) and compact != _compact_layout():
-			refresh())
+	# Don't replace children while the editor's embedded window is resizing them.
+	resized.connect(_on_resized, CONNECT_DEFERRED)
+
+func _on_resized() -> void:
+	if is_visible_in_tree() and is_instance_valid(trade_scroll) and compact != _compact_layout():
+		refresh()
 
 func _compact_layout() -> bool:
 	var viewport := get_viewport_rect().size

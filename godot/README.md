@@ -12,6 +12,11 @@ for desktop, mobile and web packaging and release checks.
 
 ## Run it
 
+Open `godot/project.godot` in Godot 4.7.2 and press **F5**. Restart the
+editor after changing graphics drivers. On Windows the project uses ANGLE
+(Direct3D 11) first, caps the game at 60 FPS and skips redundant draws on
+static screens. Other platforms keep their existing renderer settings.
+
 ```bash
 # Desktop, from the repository root
 godot --path godot

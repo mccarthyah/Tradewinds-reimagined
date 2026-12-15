@@ -14,11 +14,11 @@ var info_panel: PanelContainer
 
 
 func _ready() -> void:
-	resized.connect(_layout_chart)
+	resized.connect(_layout_chart, CONNECT_DEFERRED)
 
 
 func _layout_chart() -> void:
-	if not is_instance_valid(layout):
+	if not is_instance_valid(layout) or size.x <= 0 or size.y <= 0:
 		return
 	var portrait := size.y > size.x
 	layout.vertical = portrait
@@ -35,9 +35,14 @@ func _layout_chart() -> void:
 		if not control.has_meta("chart_font_size"):
 			control.set_meta("chart_font_size", control.get_theme_font_size("font_size"))
 		var normal_size: int = control.get_meta("chart_font_size")
-		control.add_theme_font_size_override("font_size", roundi(normal_size * 1.55) if portrait else normal_size)
+		var target := roundi(normal_size * 1.55) if portrait else normal_size
+		if control.get_theme_font_size("font_size") != target:
+			control.add_theme_font_size_override("font_size", target)
 		if control is OptionButton:
-			control.get_popup().add_theme_font_size_override("font_size", 36 if portrait else 24)
+			var popup := (control as OptionButton).get_popup()
+			var popup_size := 36 if portrait else 24
+			if popup.get_theme_font_size("font_size") != popup_size:
+				popup.add_theme_font_size_override("font_size", popup_size)
 
 
 func refresh() -> void:
