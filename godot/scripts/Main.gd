@@ -856,6 +856,7 @@ func _show_battle(b: Dictionary, on_end: Callable) -> void:
 	# The battle log is a plain VBox of labels inside a ScrollContainer. A
 	# RichTextLabel with fit_content fights the layout when rows are added.
 	var log_scroll := ScrollContainer.new()
+	log_scroll.scroll_deadzone = 12
 	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	log_scroll.custom_minimum_size = Vector2(0, 110)
 	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

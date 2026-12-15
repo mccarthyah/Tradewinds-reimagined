@@ -40,3 +40,7 @@ theme/default_font_multichannel_signed_distance_field=true
 [audio]
 
 driver/enable_input=false
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true

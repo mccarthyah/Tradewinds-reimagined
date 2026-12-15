@@ -36,6 +36,8 @@ func _build(choosing := false) -> void:
 	add_child(margin)
 
 	var scroll := ScrollContainer.new()
+	scroll.scroll_deadzone = 12
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
 

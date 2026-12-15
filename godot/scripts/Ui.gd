@@ -44,6 +44,7 @@ static func display(text: String, size := 22, color := SeaTheme.PARCHMENT) -> La
 
 static func button(text: String, primary := false) -> Button:
 	var b := Button.new()
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.text = text
 	b.add_theme_font_override("font", SeaTheme.body_font())
 	b.add_theme_font_size_override("font_size", 22)
@@ -89,6 +90,7 @@ static func decorate_menu(b: Button, icon_id: String, compact := false, primary 
 
 static func panel(accent := SeaTheme.BRASS) -> PanelContainer:
 	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.add_theme_stylebox_override("panel", SeaTheme.card(accent))
 	return p
 
@@ -171,6 +173,7 @@ static func money(n: int) -> String:
 
 static func pill(text: String, color: Color) -> PanelContainer:
 	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(color.r, color.g, color.b, 0.14)
 	sb.border_color = Color(color.r, color.g, color.b, 0.55)
