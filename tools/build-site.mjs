@@ -1,6 +1,7 @@
 // Publish only the committed Godot web export. The old browser prototype is
 // retained for tests, but its HTML, scripts and assets never enter _site.
-import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 
 const source = new URL('../godot/build/web/', import.meta.url);
 const output = new URL('../_site/', import.meta.url);
@@ -16,9 +17,28 @@ for (const file of files) {
   const info = await stat(new URL(file, source)).catch(() => null);
   if (!info?.isFile() || info.size === 0) throw new Error(`Missing Godot export: ${file}. Run npm run godot:build.`);
 }
+// A stable pack URL could load stale game code after Pages publishes a new
+// index.html. Address the pack by content while keeping the page URL and save
+// origin unchanged.
+const pack = await readFile(new URL('index.pck', source));
+const revision = createHash('sha256').update(pack).digest('hex').slice(0, 16);
+const packName = `index.${revision}.pck`;
+const shell = await readFile(new URL('index.html', source), 'utf8');
+const configLine = /const GODOT_CONFIG = (\{[^\n]*\});/;
+const match = shell.match(configLine);
+if (!match) throw new Error('Cannot find the Godot export configuration.');
+const config = JSON.parse(match[1]);
+config.mainPack = packName;
+config.fileSizes = { [packName]: pack.length, 'index.wasm': (await stat(new URL('index.wasm', source))).size };
+const html = shell.replace(configLine, () => `const GODOT_CONFIG = ${JSON.stringify(config)};`);
+
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-for (const file of files) await cp(new URL(file, source), new URL(file, output));
+for (const file of files.filter((name) => name !== 'index.html' && name !== 'index.pck')) {
+  await cp(new URL(file, source), new URL(file, output));
+}
+await writeFile(new URL('index.html', output), html);
+await writeFile(new URL(packName, output), pack);
 await writeFile(new URL('.nojekyll', output), '');
 
 // Preserve old links under the project subpath, with no second game copy.

@@ -22,7 +22,7 @@ const server = http.createServer(async (req, res) => {
     }
     const name = path === '/' ? 'index.html' : path.slice(1);
     const type = MIME[extname(name)];
-    if (!type || !/^index\.[a-z.]+$/.test(name)) {
+    if (!type || !/^index\.(?:[a-z.]+|[a-f0-9]{16}\.pck)$/.test(name)) {
       res.writeHead(404).end('Not found');
       return;
     }
