@@ -6,9 +6,9 @@ saves are all implemented here; the *content* (twelve harbours, three captains,
 twelve commodities, the prose) is shared with the web build and is original to
 this project.
 
-This exists because the game was asked for in Godot. The browser build in `../src`
-is still there and still deploys; this is a second, engine-native rendering of
-the same design.
+Godot is the only published game. The prototype in `../src` is kept for parity
+and regression tests, not shipped. See [Build plans](../docs/Build-plans.md)
+for desktop, mobile and web packaging and release checks.
 
 ## Run it
 
@@ -76,4 +76,4 @@ two suites use temporary slots under `res://.godot/` after import.
 ## Keyboard
 
 `1`–`8` switch between the eight tabs, `C` chart, `M` market, `S` shipyard,
-`J` journal. Use Tab to navigate controls and Enter to activate the focused control.
+`J` journal, `H` help, and `Esc` Settings while no other dialog is open. Use Tab to navigate controls and Enter to activate the focused control.

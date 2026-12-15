@@ -253,4 +253,14 @@ func _journey() -> bool:
 		check(has_art(ui.modal_layer, "res://assets/art/endings/%s.jpg" % ending_key), "closing scene appears for " + ending_key)
 	press("Keep sailing")
 	check(ui.state.ending == null and ui.tab == "chart", "resume retirement")
+	press("Settings")
+	await process_frame
+	check(ui.modal_open and ui.settings_open, "settings opens during a voyage")
+	check_modal_size()
+	press("Save & return to title")
+	await process_frame
+	check(ui.state == null and GameState.has_save(slot), "settings saves before returning to title")
+	press("Continue your voyage")
+	await process_frame
+	check(ui.state != null and ui.state.port == "crescent", "continue restores the saved voyage after settings")
 	return true

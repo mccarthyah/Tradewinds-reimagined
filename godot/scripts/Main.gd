@@ -43,11 +43,15 @@ var modal_layer: Control
 var title_layer: Control
 
 var screens := {}
+var navigation_expanded := false
+var navigation_portrait := false
+var settings_open := false
 
 
 func _ready() -> void:
 	theme = SeaTheme.build(get_window())
 	_build_shell()
+	get_viewport().size_changed.connect(_layout_navigation)
 	_show_title()
 
 
@@ -193,6 +197,7 @@ func _build_tabs() -> void:
 		c.queue_free()
 	for t in TABS:
 		var b := Button.new()
+		b.name = "Nav_" + t.id
 		b.text = t.label
 		Ui.decorate_menu(b, t.id, true)
 		b.toggle_mode = true
@@ -206,22 +211,69 @@ func _build_tabs() -> void:
 	help.tooltip_text = "Open the Captain’s Guide (H)"
 	help.pressed.connect(show_guide)
 	tab_bar.add_child(help)
+	var settings := Ui.button("Settings")
+	Ui.decorate_menu(settings, "settings", true)
+	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings.pressed.connect(show_settings)
+	tab_bar.add_child(settings)
+	var menu := Ui.button("Menu")
+	menu.name = "MoreNavigation"
+	Ui.decorate_menu(menu, "menu", true)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu.pressed.connect(func():
+		navigation_expanded = not navigation_expanded
+		_layout_navigation())
+	tab_bar.add_child(menu)
+	_layout_navigation()
+
+
+func _layout_navigation() -> void:
+	if not is_instance_valid(tab_bar) or tab_bar.get_child_count() < TABS.size() + 3:
+		return
+	var viewport := get_viewport_rect().size
+	var portrait := viewport.y > viewport.x
+	if portrait != navigation_portrait:
+		navigation_expanded = false
+	navigation_portrait = portrait
+	var menu := tab_bar.get_node("MoreNavigation") as Button
+	tab_bar.move_child(menu, -1)
+	var wide_min := 8.0 * (TABS.size() + 1)
+	var regular_count := TABS.size() + 2
+	for i in regular_count:
+		var button := tab_bar.get_child(i) as Button
+		button.visible = not portrait or navigation_expanded or i < 3
+		wide_min += button.get_combined_minimum_size().x
+	menu.visible = portrait
+	menu.text = "Less" if navigation_expanded else "Menu"
+	menu.tooltip_text = "Hide other destinations" if navigation_expanded else "Show all destinations and settings"
+	if portrait:
+		tab_bar.move_child(menu, 3)
+	tab_bar.columns = 4 if portrait else (regular_count if viewport.x - 36 >= wide_min else 5)
+	tab_bar.queue_sort()
+
 
 
 func go(id: String) -> void:
 	tab = id
 	if state == null:
 		return
-	var i := 0
+	var tab_button: Button
 	for t in TABS:
-		var b: Button = tab_bar.get_child(i)
-		b.button_pressed = (t.id == id)
-		i += 1
+		var b := tab_bar.get_node("Nav_" + t.id) as Button
+		b.button_pressed = t.id == id
+		if b.button_pressed:
+			tab_button = b
+	if navigation_portrait:
+		navigation_expanded = false
+		_layout_navigation()
 	for sid in screens:
 		screens[sid].visible = (sid == id)
 	if screens.has(id):
 		screens[id].refresh()
-		tab_bar.get_child(screens.keys().find(id)).grab_focus()
+		if tab_button != null and tab_button.visible:
+			tab_button.grab_focus()
+		elif navigation_portrait:
+			tab_bar.get_node("MoreNavigation").grab_focus()
 	_refresh_header()
 
 
@@ -452,6 +504,50 @@ func show_races() -> void:
 	show_modal(panel)
 
 
+func show_settings() -> void:
+	if modal_open or state == null:
+		return
+	var panel := modal_panel(1040 if navigation_portrait else 760)
+	var body := Ui.vbox(14)
+	panel.add_child(body)
+	body.add_child(Ui.heading("Settings", 48 if navigation_portrait else 38))
+	body.add_child(Ui.flow("Your voyage saves automatically on this device.", 36 if navigation_portrait else 26))
+	var resume := Ui.button("Resume voyage")
+	Ui.decorate_menu(resume, "back", false, true)
+	resume.pressed.connect(close_modal)
+	body.add_child(resume)
+	if not OS.has_feature("web"):
+		var fullscreen := Ui.button("Fullscreen" if get_window().mode != Window.MODE_FULLSCREEN else "Windowed")
+		fullscreen.pressed.connect(func():
+			var window := get_window()
+			window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			fullscreen.text = "Windowed" if window.mode == Window.MODE_FULLSCREEN else "Fullscreen")
+		body.add_child(fullscreen)
+	var guide := Ui.button("Captain’s Guide")
+	guide.pressed.connect(func():
+		close_modal()
+		show_guide())
+	body.add_child(guide)
+	var home := Ui.button("Save & return to title")
+	home.pressed.connect(func():
+		if not state.save(save_path):
+			toast("Could not save. Your voyage is still open.", false)
+			return
+		close_modal()
+		state = null
+		navigation_expanded = false
+		title_layer.show()
+		_show_title())
+	body.add_child(home)
+	if navigation_portrait:
+		for child in body.get_children():
+			if child is Button:
+				child.add_theme_font_size_override("font_size", 40)
+				child.custom_minimum_size.y = 112
+	show_modal(panel)
+	settings_open = true
+
+
 func show_guide() -> void:
 	if modal_open:
 		return
@@ -523,6 +619,7 @@ func show_modal(node: Control) -> void:
 
 
 func close_modal() -> void:
+	settings_open = false
 	modal_open = false
 	modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c in modal_layer.get_children():
@@ -565,12 +662,19 @@ func _autosave() -> void:
 
 
 ## Keyboard shortcuts, the way a sailing captain would want them: number
-## keys for the eight tabs, Escape to close a modal, Space/Enter to advance.
+## keys for the eight tabs, Escape for Settings, Enter to activate focus.
 func _unhandled_input(event: InputEvent) -> void:
 	if state == null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode
+		if k == KEY_ESCAPE and (not modal_open or settings_open):
+			if settings_open:
+				close_modal()
+			else:
+				show_settings()
+			get_viewport().set_input_as_handled()
+			return
 		if k == KEY_H and not modal_open:
 			show_guide()
 			get_viewport().set_input_as_handled()

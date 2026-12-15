@@ -28,7 +28,7 @@ npm run build                    # stage the Godot-only Pages site in _site/
 
 GitHub Pages deploys the committed export without installing Godot. The export
 uses the no-threads template, so it does not need cross-origin isolation. See
-[`godot/README.md`](godot/README.md) for engine setup and tests.
+[`godot/README.md`](godot/README.md) for engine setup and tests, and [Build plans](docs/Build-plans.md) for separate desktop, mobile and web release checks.
 
 ### Cross-engine checks
 
