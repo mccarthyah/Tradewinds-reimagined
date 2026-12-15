@@ -17,6 +17,10 @@ static func label(text: String, size := 19, color := SeaTheme.PARCHMENT, font: F
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
+## High-legibility type for compact data: open letterforms and clear digits.
+static func data_label(text: String, size := 24, color := SeaTheme.PARCHMENT) -> Label:
+	return label(text, size, color, ThemeDB.fallback_font)
+
 ## Body text that reflows. Only use inside a container that hands it the full
 ## width (a VBox, a Panel, or an entry with SIZE_EXPAND_FILL).
 static func flow(text: String, size := 19, color := SeaTheme.PARCHMENT, font: Font = null) -> Label:

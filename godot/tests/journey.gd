@@ -104,6 +104,11 @@ func _journey() -> bool:
 		await process_frame
 		check(root.gui_get_focus_owner() != null, "focus " + tab)
 		if tab == "market":
+			var labels: Dictionary = {}
+			for label in ui.screens.market.find_children("*", "Label", true, false):
+				if label.is_visible_in_tree():
+					labels[label.text] = label.get_theme_font_size("font_size")
+			check(labels.get("Stock", 0) >= 23 and labels.get("Salt", 0) >= 26, "market headings and goods use large text")
 			check(has_art(ui.screens.market, "res://assets/art/market-waterfront.jpg"), "waterfront banner appears in market")
 		if tab == "journal":
 			var readable := false

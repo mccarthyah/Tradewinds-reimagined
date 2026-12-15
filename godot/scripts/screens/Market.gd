@@ -24,7 +24,7 @@ func refresh() -> void:
 	var title := Ui.vbox(-4)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(Ui.heading("The Public Market", 32))
-	title.add_child(Ui.flow(p.name + "  ·  " + game.race_brief(), 16, SeaTheme.BRASS))
+	title.add_child(Ui.flow(p.name + "  ·  " + game.race_brief(), 20, SeaTheme.PARCHMENT, ThemeDB.fallback_font))
 	head.add_child(title)
 	var heat_pill := Ui.pill("Heat %d" % st.heat, SeaTheme.BAD if st.heat > 60 else SeaTheme.MUTED)
 	head.add_child(game.race_button())
@@ -42,17 +42,18 @@ func refresh() -> void:
 
 	# Match the row cards’ inner margin.
 	var header := Ui.hbox(12)
-	var inset := Control.new()
-	inset.custom_minimum_size.x = 4
-	header.add_child(inset)
-	outer.add_child(header)
-	var widths := [190, 130, 96, 96, 110, 74]
+	var header_margin := MarginContainer.new()
+	header_margin.add_theme_constant_override("margin_left", 16)
+	header_margin.add_theme_constant_override("margin_right", 34)
+	header_margin.add_child(header)
+	outer.add_child(header_margin)
+	var widths := [220, 125, 130, 130, 160, 78]
 	var labels := ["Good", "Tag", "Buy", "Sell", "Deal", "Stock"]
 	for i in labels.size():
-		var l := Ui.nowrap(str(labels[i]).to_upper(), 16, SeaTheme.BRASS_HI)
+		var l := Ui.data_label(str(labels[i]), 26, SeaTheme.BRASS_HI)
 		l.custom_minimum_size = Vector2(widths[i], 0)
 		header.add_child(l)
-	var act_hdr := Ui.nowrap("TRADE", 16, SeaTheme.BRASS_HI)
+	var act_hdr := Ui.data_label("Trade", 26, SeaTheme.BRASS_HI)
 	act_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	header.add_child(act_hdr)
@@ -81,28 +82,28 @@ func _row(st: GameState, g: Dictionary, widths: Array, illegal: bool) -> Control
 	cargo.add_child(Ui.illustration(g.id, 39, 39))
 	var namebox := Ui.vbox(-2)
 	namebox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	namebox.add_child(Ui.label(g.name, 20, SeaTheme.PARCHMENT))
+	namebox.add_child(Ui.data_label(g.name, 30))
 	var owned := int(st.cargo.get(g.id, 0))
 	if owned > 0:
-		namebox.add_child(Ui.nowrap("Hold: %d" % owned, 16, SeaTheme.BRASS_HI))
+		namebox.add_child(Ui.data_label("Hold: %d" % owned, 20, SeaTheme.BRASS_HI))
 	cargo.add_child(namebox)
 	row.add_child(cargo)
 
 	var tag := Ui.vbox(-2)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.custom_minimum_size = Vector2(widths[1], 0)
-	var tag_color := SeaTheme.BAD if illegal else SeaTheme.MUTED
-	tag.add_child(Ui.nowrap(str(g.tag), 16, tag_color))
+	var tag_color := SeaTheme.CORAL_HI if illegal else SeaTheme.PARCHMENT_DIM
+	tag.add_child(Ui.data_label(str(g.tag), 25, tag_color))
 	if illegal:
-		tag.add_child(Ui.nowrap("CUSTOMS", 16, SeaTheme.BAD))
+		tag.add_child(Ui.data_label("Customs", 20, SeaTheme.CORAL_HI))
 	row.add_child(tag)
 
 	var buy := Economy.buy_price(st, st.port, g.id)
 	var sell := Economy.sell_price(st, st.port, g.id)
-	var buy_l := Ui.nowrap(Ui.money(buy), 19, SeaTheme.CORAL_HI)
+	var buy_l := Ui.data_label(Ui.money(buy), 30, Color("#ffc09f"))
 	buy_l.custom_minimum_size = Vector2(widths[2], 0)
 	row.add_child(buy_l)
-	var sell_l := Ui.nowrap(Ui.money(sell), 19, SeaTheme.GOOD)
+	var sell_l := Ui.data_label(Ui.money(sell), 30, Color("#bde6ca"))
 	sell_l.custom_minimum_size = Vector2(widths[3], 0)
 	row.add_child(sell_l)
 
@@ -110,13 +111,13 @@ func _row(st: GameState, g: Dictionary, widths: Array, illegal: bool) -> Control
 	var deal := Ui.vbox(-2)
 	deal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	deal.custom_minimum_size = Vector2(widths[4], 0)
-	deal.add_child(Ui.nowrap(band.capitalize(), 17, Ui.band_color(band)))
+	deal.add_child(Ui.data_label(band.capitalize(), 27, Ui.band_color(band).lerp(SeaTheme.PARCHMENT, 0.33)))
 	var fair := Economy.fairness(st, st.port, g.id)
-	deal.add_child(Ui.nowrap("%d%% of fair" % int(round(fair * 100.0)), 16, SeaTheme.MUTED))
+	deal.add_child(Ui.data_label("%d%% of fair" % int(round(fair * 100.0)), 23, SeaTheme.PARCHMENT_DIM))
 	row.add_child(deal)
 
 	var stock := Economy.stock_for(st, st.port, g.id)
-	var stock_l := Ui.nowrap(str(stock), 18, SeaTheme.MUTED)
+	var stock_l := Ui.data_label(str(stock), 29)
 	stock_l.custom_minimum_size = Vector2(widths[5], 0)
 	row.add_child(stock_l)
 
