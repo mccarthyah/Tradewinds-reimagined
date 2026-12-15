@@ -108,6 +108,13 @@ func _journey() -> bool:
 				var pane := scroll.get_child(0) as Control
 				if pane != null:
 					check(pane.size.x <= scroll.size.x + 1, "readable content fits horizontally in " + tab)
+		if tab == "chart":
+			var map = ui.screens.chart.map_canvas
+			var plate: Rect2 = map._plate_rect()
+			check(absf(plate.size.aspect() - 1000.0 / 620.0) < 0.001, "chart keeps the original atlas proportions")
+			var port := Data.port("gullhaven")
+			var point := plate.position + Vector2(port.x, port.y) * plate.size
+			check(map._rect_of(port).get_center().is_equal_approx(point), "map markers follow the fitted atlas")
 		if tab == "market":
 			var labels: Dictionary = {}
 			for label in ui.screens.market.find_children("*", "Label", true, false):

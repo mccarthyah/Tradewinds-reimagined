@@ -9,19 +9,50 @@ var game  # Main
 var map_canvas: Control
 var detail: VBoxContainer
 var selected := ""
+var layout: BoxContainer
+var info_panel: PanelContainer
+
+
+func _ready() -> void:
+	resized.connect(_layout_chart)
+
+
+func _layout_chart() -> void:
+	if not is_instance_valid(layout):
+		return
+	var portrait := size.y > size.x
+	layout.vertical = portrait
+	info_panel.custom_minimum_size.x = 0 if portrait else 460
+	info_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_canvas.portrait_labels = portrait
+	map_canvas.custom_minimum_size = Vector2(0, minf(size.x / MapCanvas.PLATE_ASPECT, size.y * 0.58)) if portrait else Vector2(minf(maxf(0, size.x - 474), size.y * MapCanvas.PLATE_ASPECT), 0)
+	map_canvas.size_flags_horizontal = Control.SIZE_FILL
+	map_canvas.size_flags_vertical = Control.SIZE_FILL
+	for control in detail.find_children("*", "Control", true, false):
+		if not (control is Label or control is BaseButton):
+			continue
+		if not control.has_meta("chart_font_size"):
+			control.set_meta("chart_font_size", control.get_theme_font_size("font_size"))
+		var normal_size: int = control.get_meta("chart_font_size")
+		control.add_theme_font_size_override("font_size", roundi(normal_size * 1.55) if portrait else normal_size)
+		if control is OptionButton:
+			control.get_popup().add_theme_font_size_override("font_size", 36 if portrait else 24)
 
 
 func refresh() -> void:
 	if game == null or game.state == null:
 		return
 	for c in get_children():
+		remove_child(c)
 		c.queue_free()
 	if selected == "":
 		selected = game.state.port
 
-	var row := Ui.hbox(14)
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(row)
+	layout = BoxContainer.new()
+	layout.add_theme_constant_override("separation", 14)
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layout)
 
 	map_canvas = MapCanvas.new()
 	map_canvas.game = game
@@ -29,14 +60,14 @@ func refresh() -> void:
 	map_canvas.on_select = func(id): selected = id; refresh()
 	map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_child(map_canvas)
+	layout.add_child(map_canvas)
 
-	var side := Ui.panel()
-	side.custom_minimum_size = Vector2(460, 0)
-	row.add_child(side)
+	info_panel = Ui.panel()
+	layout.add_child(info_panel)
 	detail = Ui.vbox(10)
-	side.add_child(Ui.scroll(detail))
+	info_panel.add_child(Ui.scroll(detail))
 	_build_detail()
+	_layout_chart()
 
 
 func _build_detail() -> void:
@@ -98,7 +129,7 @@ func _build_detail() -> void:
 		detail.add_child(Ui.small("TODAY’S PUBLIC PRICES", SeaTheme.BRASS_HI))
 		for t in trades:
 			var line := Ui.hbox(6)
-			var l := Ui.label("%s → %s" % [t.good.name, t.port.name], 17, SeaTheme.PARCHMENT)
+			var l := Ui.label("%s to %s" % [t.good.name, t.port.name], 17, SeaTheme.PARCHMENT)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			line.add_child(l)
@@ -113,23 +144,31 @@ class MapCanvas:
 	var selected := ""
 	var on_select: Callable
 
+	# The atlas uses normalized ports on a 1000 × 620 artboard.
+	const PLATE_ASPECT := 1000.0 / 620.0
 	var plate := SeaTheme.texture("res://assets/art/illustrations/verge.svg")
 	var redraw_clock := 0.0
+	var portrait_labels := false
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		gui_input.connect(_on_gui_input)
 
+	func _plate_rect() -> Rect2:
+		var width := minf(size.x, size.y * PLATE_ASPECT)
+		var extent := Vector2(width, width / PLATE_ASPECT)
+		return Rect2((size - extent) * 0.5, extent)
+
 	func _rect_of(p: Dictionary) -> Rect2:
-		var x := float(p.x) * size.x
-		var y := float(p.y) * size.y
-		return Rect2(x - 9, y - 9, 18, 18)
+		var chart := _plate_rect()
+		var point := chart.position + Vector2(float(p.x), float(p.y)) * chart.size
+		return Rect2(point - Vector2(9, 9), Vector2(18, 18))
 
 	func _on_gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var st = game.state
 			for p in Data.PORTS:
-				if _rect_of(p).grow(6).has_point(event.position):
+				if _rect_of(p).grow(19 if portrait_labels else 10).has_point(event.position):
 					on_select.call(p.id)
 					return
 
@@ -143,20 +182,24 @@ class MapCanvas:
 
 	func _draw() -> void:
 		var st = game.state
-		var s := size
-		draw_texture_rect(plate, Rect2(Vector2.ZERO, s), false)
-		draw_rect(Rect2(Vector2.ZERO, s), Color(SeaTheme.BRASS, 0.4), false, 1.5)
+		var chart := _plate_rect()
+		var s := chart.size
+		if s.x < 1 or s.y < 1:
+			return
+		draw_rect(Rect2(Vector2.ZERO, size), SeaTheme.INK_2)
+		draw_texture_rect(plate, chart, false)
+		draw_rect(chart, Color(SeaTheme.BRASS, 0.5), false, 1.5)
 
 		# Sea labels, in the three reaches.
 		var seas := {"Verge Sea": Vector2(0.36, 0.52), "Iron Reach": Vector2(0.42, 0.07), "Far Shoals": Vector2(0.81, 0.69)}
 		var f := ThemeDB.fallback_font
 		for name in seas:
 			var at: Vector2 = seas[name]
-			draw_string(f, Vector2(at.x * s.x, at.y * s.y), name.to_upper(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.82))
+			draw_string(f, chart.position + at * s, name.to_upper(),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 27 if portrait_labels else 19, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.82))
 
 		# Wind rose, bottom left.
-		var c := Vector2(156, s.y - 56)
+		var c := chart.position + Vector2(minf(110, s.x * 0.15), s.y - 54)
 		draw_circle(c, 34, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.05))
 		draw_arc(c, 34, 0, TAU, 48, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.25), 1.0)
 		for i in 4:
@@ -205,13 +248,13 @@ class MapCanvas:
 				draw_circle(centre, radius, Color(col.r, col.g, col.b, 0.20))
 				draw_arc(centre, radius, 0, TAU, 32, Color(col.r, col.g, col.b, 0.45), 1.0)
 			var name: String = p.name if known else "?"
-			var fsize := 16 if int(p.size) == 2 else 15
+			var fsize := 28 if portrait_labels else (18 if int(p.size) == 2 else 16)
 			var label_col := SeaTheme.PARCHMENT if known else SeaTheme.MUTED
 			if p.id == st.port:
 				label_col = SeaTheme.BRASS_HI
 			var text_size := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
-			var pos := Vector2(clampf(centre.x - text_size.x / 2 - (29 if p.id == "pelican" else 0), 6, s.x - text_size.x - 6),
-				centre.y + 34)
+			var pos := Vector2(clampf(centre.x - text_size.x / 2 - (29 if p.id == "pelican" else 0), chart.position.x + 6, chart.end.x - text_size.x - 6),
+				minf(centre.y + (34 if portrait_labels else 26), chart.end.y - 6))
 			draw_string_outline(f, pos, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, 4, SeaTheme.INK)
 			draw_string(f, pos, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, label_col)
 
