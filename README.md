@@ -11,61 +11,24 @@ The brief came from a video about a 20-year-old pirate trading game
 buy low and sell high, sail between ports, fight or flee, bribe the authorities,
 chase quests from governors, and grow from a deckhand into a pirate legend.
 
-## Two builds, one game
+## Play the Godot build
 
-The game exists twice, from the same design and the same content:
-
-| | Web | Godot |
-| --- | --- | --- |
-| Source | `src/` — plain ES modules + DOM | `godot/` — Godot 4.7.2, GDScript |
-| Play | `npm start` → :5173 | `godot --path godot` |
-| Ships as | `_site/` (static) | `_site/godot/` (wasm) |
-| Tests | `npm test` | `godot --headless -s res://tests/smoke.gd` |
-
-Both are deployed to Pages. The Godot edition is the engine-native port; see
-[`godot/README.md`](godot/README.md) for its rules suite and layout.
+[Play on GitHub Pages](https://mccarthyah.github.io/Tradewinds-reimagined/).
+The site serves only the Godot 4.7.2 web export. Old `/godot/` links redirect
+back to the same game. The earlier JavaScript prototype is not published or
+served by the local preview; it remains in the repository for regression and
+parity checks.
 
 ```bash
-# Godot: run, test, or export for the web
-godot --path godot
-godot --headless --path godot -s res://tests/smoke.gd
-tools/build-godot.sh          # -> godot/build/web/, then picked up by npm run build
+npm start                       # preview the committed Godot export at localhost:5173
+godot --path godot               # run the Godot project natively
+npm run godot:build              # refresh the committed export in godot/build/web/
+npm run build                    # stage the Godot-only Pages site in _site/
 ```
 
-## Play
-
-```bash
-npm start          # serves the game at http://localhost:5173
-```
-
-No build step, no runtime dependencies: plain ES modules, a tiny static server,
-and procedural SVG art. The game saves automatically to `localStorage`; the
-title screen can continue a saved voyage.
-
-```bash
-npm test           # end-to-end-ish UI playthrough tests (happy-dom)
-npm run sim        # economy simulation for balance checks
-npm run build      # writes the static site to _site/ (for GitHub Pages)
-```
-
-### Live site
-
-The game is published to GitHub Pages by `.github/workflows/pages.yml`:
-https://mccarthyah.github.io/Tradewinds-reimagined/
-
-Pages serves a *project* site from a subpath (`/<repo>/`), so the handful of
-root-absolute URLs in the source (`/art/...`, `/fonts/...`, `/styles/...`) would
-resolve to the wrong place. `tools/build-site.mjs` mirrors the dev server's
-layout into `_site/` and rewrites those URLs to be relative, then sweeps the
-output to prove none are left. The workflow builds and deploys `_site/` on every
-push to `main`.
-
-The Godot build is exported by `tools/build-godot.sh` and **committed** at
-`godot/build/web/` (~39 MB, almost all of it the engine's wasm), so deploying it
-needs no engine and no export templates — `tools/build-site.mjs` copies it to
-`_site/godot/`. The export uses the **no-threads** web template, because threaded
-builds require `SharedArrayBuffer` and cross-origin-isolation headers that Pages
-cannot send.
+GitHub Pages deploys the committed export without installing Godot. The export
+uses the no-threads template, so it does not need cross-origin isolation. See
+[`godot/README.md`](godot/README.md) for engine setup and tests.
 
 ### Cross-engine checks
 
@@ -78,10 +41,6 @@ RNG stream, and diffs them:
 $ tools/parity.sh
 parity: 3139 values compared across 13 sections, 0 differences
 ```
-
-`npm start` still runs the same source live from the repo root on
-`http://localhost:5173`.
-
 
 ### Regression checks
 

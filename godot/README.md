@@ -71,7 +71,7 @@ two suites use temporary slots under `res://.godot/` after import.
 - The UI is built in code rather than in `.tscn` files, which keeps the whole
   interface reviewable as diffs and avoids binary scene churn.
 - Saves go to `user://voyage.json` with a rotating `.bak` file. The browser export uses Godot’s persistent virtual filesystem.
-- The web export under `godot/build/web/` is tracked. Rebuild it with Godot 4.7.2 after source changes. The static build copies it to `_site/godot/`.
+- The web export under `godot/build/web/` is tracked. Rebuild it with Godot 4.7.2 after source changes. The static build copies it to `_site/` as the only playable edition.
 
 ## Keyboard
 

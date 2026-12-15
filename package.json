@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Tradewinds Reimagined \u2014 a clean-room, original seafaring trader and adventure game for the browser.",
+  "description": "Tradewinds Reimagined — an original seafaring game built in Godot.",
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node server.mjs",
+    "start": "node tools/build-site.mjs && node server.mjs",
+    "dev": "npm start",
     "test": "node --test tests/*.test.mjs",
     "sim": "node tools/sim.mjs",
     "art": "node tools/chart-preview.mjs",

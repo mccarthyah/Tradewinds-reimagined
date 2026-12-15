@@ -27,19 +27,7 @@ jobs:
           node-version: 22
       - name: Test the trading rules and voyage screens
         run: node --test tests/core.test.mjs tests/regression.test.mjs
-      # --- Godot build -------------------------------------------------
-      # godot/build/web/ is committed, so the deploy needs no engine and no
-      # export templates. If it is ever missing (a fresh fork, a bad merge), the
-      # deploy still succeeds with just the web build.
-      - name: Check the committed Godot export
-        run: |
-          if [ -f godot/build/web/index.wasm ] && [ -f godot/build/web/index.pck ]; then
-            echo "Godot build present: $(du -sh godot/build/web | cut -f1)"
-          else
-            echo "::warning::godot/build/web/ is missing; deploying the web build only."
-          fi
-
-      - name: Build the static site
+      - name: Package the committed Godot export
         run: node tools/build-site.mjs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
