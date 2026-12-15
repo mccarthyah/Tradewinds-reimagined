@@ -120,7 +120,7 @@ func _journey() -> bool:
 			for label in ui.screens.market.find_children("*", "Label", true, false):
 				if label.is_visible_in_tree():
 					labels[label.text] = label.get_theme_font_size("font_size")
-			check(labels.get("Stock", 0) >= 23 and labels.get("Salt", 0) >= 26, "market headings and goods use large text")
+			check(labels.get("Supply", 0) >= 23 and labels.get("Salt", 0) >= 26, "market headings and goods use large text")
 			check(has_art(ui.screens.market, "res://assets/art/market-waterfront.jpg"), "waterfront banner appears in market")
 		if tab == "journal":
 			var readable := false
@@ -128,6 +128,28 @@ func _journey() -> bool:
 				if label.text == ui.state.quests[0].stages[0].text:
 					readable = label.size.x > 250
 			check(readable, "journal objective visible with room to wrap")
+	ui.go("market")
+	await process_frame
+	var market = ui.screens.market
+	market.trade_scroll.scroll_vertical = 130
+	var before_scroll: int = market.trade_scroll.scroll_vertical
+	market._show_quantity("salt")
+	await process_frame
+	press("+")
+	press("Buy 2")
+	await process_frame
+	await process_frame
+	check(int(ui.state.cargo.get("salt", 0)) == 2, "quantity picker buys an exact amount")
+	check(before_scroll > 0 and market.trade_scroll.scroll_vertical == before_scroll, "market retains scroll after trade")
+	market._show_quantity("salt")
+	await process_frame
+	press("Sell 1")
+	await process_frame
+	check(int(ui.state.cargo.get("salt", 0)) == 1, "quantity picker sells part of the hold")
+	market._show_quantity("salt")
+	await process_frame
+	press("Sell 1")
+	await process_frame
 	ui._show_event("saint")
 	await process_frame
 	check_modal_size()
