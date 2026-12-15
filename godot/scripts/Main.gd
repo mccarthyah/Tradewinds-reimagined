@@ -405,7 +405,7 @@ func show_races() -> void:
 	var body := Ui.vbox(10)
 	panel.add_child(body)
 	body.add_child(Ui.heading("Merchant races  ·  Day %d" % state.day, 28))
-	body.add_child(Ui.small("Buy at the first port and sell at the second. Partial deliveries count. The first ship to finish ends the shortage."))
+	body.add_child(Ui.flow("Buy at the first port and sell at the second. Partial deliveries count. The first ship to finish ends the shortage."))
 	var list := Ui.vbox(7)
 	var scroll := Ui.scroll(list)
 	scroll.custom_minimum_size.y = 480
@@ -486,8 +486,8 @@ func show_guide() -> void:
 		title.add_child(icon)
 		title.add_child(Ui.display(lesson[1], 20))
 		text.add_child(Ui.flow(lesson[2], 18, SeaTheme.PARCHMENT_DIM))
-	body.add_child(Ui.small("Keyboard: 1–8 switch tabs · H opens this guide in play · Tab and Enter navigate controls."))
-	body.add_child(Ui.small("Your voyage autosaves on this device. Starting a new voyage replaces the old one."))
+	body.add_child(Ui.flow("Keyboard: 1–8 switch tabs · H opens this guide in play · Tab and Enter navigate controls."))
+	body.add_child(Ui.flow("Your voyage autosaves on this device. Starting a new voyage replaces the old one."))
 	var done := Ui.button("Close guide")
 	Ui.decorate_menu(done, "back", false, true)
 	done.pressed.connect(close_modal)
@@ -870,7 +870,7 @@ func _show_battle(b: Dictionary, on_end: Callable) -> void:
 	_push_log(logbox, "Action stations. %s is closing." % b.enemy.name)
 	for line in b.log.slice(-8):
 		_push_log(logbox, line)
-	body.add_child(Ui.small("Each action reloads your ship. Manoeuvre for a chance at +30% damage. Two repairs per battle."))
+	body.add_child(Ui.flow("Each action reloads your ship. Manoeuvre for a chance at +30% damage. Two repairs per battle."))
 
 	body.add_child(Ui.line())
 	var actions := HBoxContainer.new()

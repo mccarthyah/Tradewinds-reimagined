@@ -103,6 +103,11 @@ func _journey() -> bool:
 		ui.go(tab)
 		await process_frame
 		check(root.gui_get_focus_owner() != null, "focus " + tab)
+		for scroll in ui.screens[tab].find_children("*", "ScrollContainer", true, false):
+			if scroll.is_visible_in_tree() and scroll.get_child_count() > 0:
+				var pane := scroll.get_child(0) as Control
+				if pane != null:
+					check(pane.size.x <= scroll.size.x + 1, "readable content fits horizontally in " + tab)
 		if tab == "market":
 			var labels: Dictionary = {}
 			for label in ui.screens.market.find_children("*", "Label", true, false):

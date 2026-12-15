@@ -10,10 +10,9 @@ class_name Ui
 static func label(text: String, size := 19, color := SeaTheme.PARCHMENT, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(size, 24) if font == null else size)
 	l.add_theme_color_override("font_color", color)
-	if font != null:
-		l.add_theme_font_override("font", font)
+	l.add_theme_font_override("font", ThemeDB.fallback_font if font == null else font)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
@@ -29,16 +28,16 @@ static func flow(text: String, size := 19, color := SeaTheme.PARCHMENT, font: Fo
 	return l
 
 static func small(text: String, color := SeaTheme.MUTED) -> Label:
-	return label(text, 18, color)
+	return data_label(text, 22, color)
 
 ## A label that must never wrap: captions, stat keys, counters.
 static func nowrap(text: String, size := 16, color := SeaTheme.MUTED) -> Label:
-	var l := label(text, maxi(size, 17), color)
+	var l := data_label(text, maxi(size, 22), color)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
 static func prose(text: String) -> Label:
-	return flow(text, 22, SeaTheme.PARCHMENT, SeaTheme.prose_font())
+	return flow(text, 24, SeaTheme.PARCHMENT)
 
 static func heading(text: String, size := 28, color := SeaTheme.BRASS_HI) -> Label:
 	return label(text, size, color, SeaTheme.display_font())
@@ -50,8 +49,8 @@ static func button(text: String, primary := false) -> Button:
 	var b := Button.new()
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.text = text
-	b.add_theme_font_override("font", SeaTheme.body_font())
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_override("font", ThemeDB.fallback_font)
+	b.add_theme_font_size_override("font_size", 24)
 	if primary:
 		b.add_theme_color_override("font_color", SeaTheme.INK)
 		b.add_theme_color_override("font_hover_color", SeaTheme.INK)
@@ -191,7 +190,7 @@ static func pill(text: String, color: Color) -> PanelContainer:
 	sb.content_margin_top = 2
 	sb.content_margin_bottom = 2
 	p.add_theme_stylebox_override("panel", sb)
-	var l := nowrap(text, 13, color)
+	var l := data_label(text, 20, color.lerp(SeaTheme.PARCHMENT, 0.25))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p

@@ -30,7 +30,9 @@ func refresh() -> void:
 	rcard.add_child(rc)
 	rc.add_child(Ui.display("Gossip & Rumours", 25))
 	rc.add_child(Ui.prose("Buy a whisper for 120 crowns. Prices shift at a port you are not standing in, for a week or two."))
-	var rrow := Ui.hbox(8)
+	var rrow := HFlowContainer.new()
+	rrow.add_theme_constant_override("h_separation", 8)
+	rrow.add_theme_constant_override("v_separation", 6)
 	var buy := Ui.button("Buy a rumour (%s)" % Ui.money(120), true)
 	buy.disabled = st.money < 120
 	buy.pressed.connect(func(): game.do_action(Actions.buy_rumour(st, st.port)))

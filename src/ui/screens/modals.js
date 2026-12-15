@@ -14,28 +14,28 @@ export function renderSettings(modal, G) {
       <div class="settings-grid">
         <div class="setting-row">
           <div>
-            <div style="font-family:var(--font-display);letter-spacing:.1em">Sound</div>
+            <div>Sound</div>
             <div class="tiny muted">Procedural effects — gulls, cannon, coin.</div>
           </div>
           <button class="toggle" role="switch" aria-pressed="${sound}" data-action="toggle-sound" aria-label="Toggle sound"></button>
         </div>
         <div class="setting-row">
           <div>
-            <div style="font-family:var(--font-display);letter-spacing:.1em">Save the Voyage</div>
+            <div>Save the Voyage</div>
             <div class="tiny muted">Your progress also saves automatically after every action.</div>
           </div>
           <button class="btn btn-sm" data-action="settings-save">Save Now</button>
         </div>
         <div class="setting-row">
           <div>
-            <div style="font-family:var(--font-display);letter-spacing:.1em">Return to Title</div>
+            <div>Return to Title</div>
             <div class="tiny muted">Your log will be kept. You can continue from the title screen.</div>
           </div>
           <button class="btn btn-sm btn-ghost" data-action="settings-title">Leave the Helm</button>
         </div>
         <div class="setting-row">
           <div>
-            <div style="font-family:var(--font-display);letter-spacing:.1em">Burn the Log</div>
+            <div>Burn the Log</div>
             <div class="tiny muted">Delete the saved voyage from this browser. This cannot be undone.</div>
           </div>
           <button class="btn btn-sm btn-coral" data-action="settings-burn">Burn It</button>

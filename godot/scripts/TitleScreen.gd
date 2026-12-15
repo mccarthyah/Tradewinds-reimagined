@@ -130,15 +130,15 @@ func _captain_row() -> Control:
 		split.add_child(body)
 		body.add_child(Ui.label(str(cap.name), 24, SeaTheme.PARCHMENT, SeaTheme.display_font()))
 		body.add_child(Ui.label(str(cap.title), 17, Color(cap.accent).lightened(0.38)))
-		body.add_child(Ui.flow(str(cap.blurb), 18, SeaTheme.PARCHMENT_DIM, SeaTheme.prose_font()))
+		body.add_child(Ui.flow(str(cap.blurb), 18, SeaTheme.PARCHMENT_DIM, ThemeDB.fallback_font))
 		var stats := Ui.hbox(10)
 		for key in ["seamanship", "charisma", "nerve", "guile"]:
 			var v := int(cap.stats.get(key, 0))
 			var box := Ui.vbox(-2)
 			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var cap_l := Ui.nowrap(str(key).substr(0, 3).to_upper(), 14, SeaTheme.MUTED)
+			var cap_l := Ui.data_label(str(key).substr(0, 3).to_upper(), 15, SeaTheme.MUTED)
 			box.add_child(cap_l)
-			box.add_child(Ui.nowrap(str(v), 20, SeaTheme.PARCHMENT))
+			box.add_child(Ui.data_label(str(v), 20, SeaTheme.PARCHMENT))
 			stats.add_child(box)
 		var space := Control.new()
 		space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -160,7 +160,7 @@ func _captain_row() -> Control:
 					game.confirm_action("Start a new voyage?", "This replaces your current voyage.", game.start_game.bind(cid))
 				else:
 					game.start_game(cid))
-		body.add_child(Ui.small("“%s”" % str(cap.trait), SeaTheme.MUTED))
+		body.add_child(Ui.flow("“%s”" % str(cap.trait), 18, SeaTheme.MUTED))
 		var action := Ui.hbox(6)
 		var sail := TextureRect.new()
 		sail.texture = SeaTheme.texture("res://assets/art/menu/new.svg")

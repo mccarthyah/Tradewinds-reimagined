@@ -50,6 +50,11 @@ func _build_detail() -> void:
 	var known := st.discovered.has(selected)
 
 	var chooser := OptionButton.new()
+	chooser.mouse_filter = Control.MOUSE_FILTER_PASS
+	chooser.add_theme_font_override("font", ThemeDB.fallback_font)
+	chooser.add_theme_font_size_override("font_size", 24)
+	chooser.get_popup().add_theme_font_override("font", ThemeDB.fallback_font)
+	chooser.get_popup().add_theme_font_size_override("font_size", 24)
 	for port in Data.PORTS:
 		chooser.add_item(port.name if st.discovered.has(port.id) else "Uncharted · %s" % port.sea)
 		if port.id == selected:
@@ -144,11 +149,11 @@ class MapCanvas:
 
 		# Sea labels, in the three reaches.
 		var seas := {"Verge Sea": Vector2(0.36, 0.52), "Iron Reach": Vector2(0.42, 0.07), "Far Shoals": Vector2(0.81, 0.69)}
-		var f := SeaTheme.display_font()
+		var f := ThemeDB.fallback_font
 		for name in seas:
 			var at: Vector2 = seas[name]
 			draw_string(f, Vector2(at.x * s.x, at.y * s.y), name.to_upper(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.57))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(SeaTheme.BRASS.r, SeaTheme.BRASS.g, SeaTheme.BRASS.b, 0.82))
 
 		# Wind rose, bottom left.
 		var c := Vector2(156, s.y - 56)

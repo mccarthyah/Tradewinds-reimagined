@@ -86,7 +86,7 @@ func refresh() -> void:
 	var ltxt := Ui.vbox(-2)
 	ltxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ltxt.add_child(Ui.label("Letter of Passage", 19))
-	ltxt.add_child(Ui.small("Cools your heat by 12 and warms the Crown to you. 2,400 crowns.", SeaTheme.MUTED))
+	ltxt.add_child(Ui.flow("Cools your heat by 12 and warms the Crown to you. 2,400 crowns.", 22, SeaTheme.MUTED))
 	lrow.add_child(ltxt)
 	var lb := Ui.button(Ui.money(2400))
 	lb.disabled = st.money < 2400
@@ -102,7 +102,7 @@ func refresh() -> void:
 	var ptxt := Ui.vbox(-2)
 	ptxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ptxt.add_child(Ui.label("Governor's Pardon", 19))
-	ptxt.add_child(Ui.small("Wipes your heat to zero and sets your Crown standing to at least +10.", SeaTheme.MUTED))
+	ptxt.add_child(Ui.flow("Wipes your heat to zero and sets your Crown standing to at least +10.", 22, SeaTheme.MUTED))
 	prow.add_child(ptxt)
 	var pb := Ui.button(Ui.money(pardon_cost))
 	pb.disabled = st.money < pardon_cost
@@ -124,7 +124,7 @@ func refresh() -> void:
 		Ui.money(int(st.bank)), Ui.money(st.debt)], SeaTheme.MUTED))
 
 	var amounts := [500, 1000, 2500]
-	var brow := Ui.hbox(8)
+	var brow := HFlowContainer.new()
 	for amt in amounts:
 		var b := Ui.button("Deposit %s" % Ui.money(amt))
 		b.disabled = st.money < amt
@@ -141,7 +141,7 @@ func refresh() -> void:
 	bc.add_child(Ui.line())
 	bc.add_child(Ui.small("Guild credit to %s (limit %s, 12%% fee on each draw)" % [
 		Ui.money(loan_limit), Ui.money(loan_limit)], SeaTheme.MUTED))
-	var lrow2 := Ui.hbox(8)
+	var lrow2 := HFlowContainer.new()
 	for amt in [1000, 2000, 4000]:
 		var b := Ui.button("Borrow %s" % Ui.money(amt))
 		b.disabled = st.debt + amt > loan_limit
@@ -177,6 +177,8 @@ func refresh() -> void:
 					colr = SeaTheme.BRASS_HI
 				var line := Ui.hbox(8)
 				line.add_child(Ui.label(state_mark, 18, colr))
-				line.add_child(Ui.flow(str(stage.text), 17, colr))
+				var objective := Ui.flow(str(stage.text), 22, colr)
+				objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				line.add_child(objective)
 				body.add_child(line)
 			col.add_child(card)

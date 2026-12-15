@@ -121,7 +121,7 @@ func refresh() -> void:
 	ecard.add_child(ec)
 	ec.add_child(Ui.display("The Verge's Verdict", 25))
 	ec.add_child(Ui.prose("If you retired today, the ballads would call you: %s." % end.title))
-	ec.add_child(Ui.small("500,000 crowns makes a legend. 250,000 makes a baron. Everything else is a life well spent.", SeaTheme.MUTED))
+	ec.add_child(Ui.flow("500,000 crowns makes a legend. 250,000 makes a baron. Everything else is a life well spent.", 22, SeaTheme.MUTED))
 	var retire := Ui.button("Retire a Legend" if st.net_worth() >= 100000 else "Retirement opens at 100,000 crowns", true)
 	retire.disabled = st.net_worth() < 100000
 	retire.pressed.connect(func():

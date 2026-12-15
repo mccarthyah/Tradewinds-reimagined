@@ -44,7 +44,9 @@ func refresh() -> void:
 	col.add_child(blurb)
 	var news := Ui.hbox(12)
 	news.add_child(game.race_button())
-	news.add_child(Ui.small(game.race_brief(), SeaTheme.BRASS))
+	var brief := Ui.flow(game.race_brief(), 22, SeaTheme.BRASS)
+	brief.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news.add_child(brief)
 	col.add_child(news)
 	col.add_child(Ui.small("%s  ·  Specialty: %s  ·  Demand: %s" % [
 		p.sea, Data.good(p.specialty).name, ", ".join(p.demand.map(func(g): return Data.good(g).name))], SeaTheme.MUTED))
@@ -86,7 +88,7 @@ func refresh() -> void:
 		var txt := Ui.vbox(-4)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_child(Ui.label(o[1], 19, SeaTheme.PARCHMENT))
-		txt.add_child(Ui.small(o[2], SeaTheme.MUTED))
+		txt.add_child(Ui.flow(o[2], 22, SeaTheme.MUTED))
 		row.add_child(txt)
 		var b := Ui.button("Enter")
 		b.pressed.connect(func(): game.go(o[0]))

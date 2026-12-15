@@ -120,7 +120,7 @@ func refresh() -> void:
 	chead.add_child(Ui.spacer())
 	chead.add_child(Ui.small("%d of %d berths" % [st.fleet_ships().size(), Data.MAX_CONSORTS], SeaTheme.BRASS_HI))
 	col.add_child(chead)
-	col.add_child(Ui.small("Consorts add hold and guns, and take fire meant for you. A consort beaten to a wreck is lost for good.", SeaTheme.MUTED))
+	col.add_child(Ui.flow("Consorts add hold and guns, and take fire meant for you. A consort beaten to a wreck is lost for good.", 22, SeaTheme.MUTED))
 
 	var fleet: Array = st.fleet_ships()
 	if fleet.is_empty():
