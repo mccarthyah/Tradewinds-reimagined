@@ -169,7 +169,7 @@ func _captain_row() -> Control:
 		sail.custom_minimum_size = Vector2(20, 20)
 		sail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		action.add_child(sail)
-		action.add_child(Ui.small("Sail as %s" % str(cap.name).split(" ")[0], SeaTheme.BRASS_HI))
+		action.add_child(Ui.label("Sail as %s" % str(cap.name).split(" ")[0], 24, SeaTheme.BRASS_HI, ThemeDB.fallback_font))
 		body.add_child(action)
 		row.add_child(card)
 	return row

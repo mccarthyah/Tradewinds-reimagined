@@ -69,8 +69,11 @@ static func button(text: String, primary := false) -> Button:
 
 ## Nine-slice plates keep engraved corners crisp as labels change width.
 static func decorate_menu(b: Button, icon_id: String, compact := false, primary := false) -> void:
+	# Use the engine’s sans serif for controls; keep the engraved display type for headings.
+	b.add_theme_font_override("font", ThemeDB.fallback_font)
+	b.add_theme_font_size_override("font_size", 30)
 	b.icon = SeaTheme.texture("res://assets/art/menu/%s.svg" % icon_id)
-	b.add_theme_constant_override("icon_max_width", 22 if compact else 26)
+	b.add_theme_constant_override("icon_max_width", 24 if compact else 28)
 	b.add_theme_constant_override("h_separation", 7 if compact else 10)
 	var variants := {"normal": "primary" if primary else "normal",
 		"hover": "primary-hover" if primary else "hover", "pressed": "pressed", "hover_pressed": "pressed"}

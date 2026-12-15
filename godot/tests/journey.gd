@@ -88,7 +88,9 @@ func _journey() -> bool:
 		check(SeaTheme.texture("res://assets/art/illustrations/seal-%s.svg" % fid) != null, "faction seal loads " + fid)
 	ui.start_game("mara")
 	await process_frame
+	check(ui.tab_bar.get_child(5).position.y > ui.tab_bar.get_child(0).position.y, "navigation has room for two rows")
 	for button in ui.tab_bar.get_children():
+		check(button.get_theme_font_size("font_size") >= 30, "readable navigation label " + button.text)
 		check(button.icon != null and button.get_theme_stylebox("normal") is StyleBoxTexture,
 			"illustrated navigation button " + button.text)
 		check(button.position.x + button.size.x <= 1244, "navigation button fits " + button.text)

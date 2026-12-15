@@ -36,7 +36,7 @@ var modal_open := false
 
 var root_back: ColorRect
 var header: HBoxContainer
-var tab_bar: HBoxContainer
+var tab_bar: GridContainer
 var content: Control
 var toast_box: VBoxContainer
 var modal_layer: Control
@@ -82,8 +82,10 @@ func _build_shell() -> void:
 	header.visible = false
 	col.add_child(header)
 
-	tab_bar = HBoxContainer.new()
-	tab_bar.add_theme_constant_override("separation", 6)
+	tab_bar = GridContainer.new()
+	tab_bar.columns = 5
+	tab_bar.add_theme_constant_override("h_separation", 8)
+	tab_bar.add_theme_constant_override("v_separation", 6)
 	tab_bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	tab_bar.visible = false
 	col.add_child(tab_bar)
@@ -187,6 +189,7 @@ func _register_screens() -> void:
 
 func _build_tabs() -> void:
 	for c in tab_bar.get_children():
+		tab_bar.remove_child(c)
 		c.queue_free()
 	for t in TABS:
 		var b := Button.new()
@@ -194,12 +197,12 @@ func _build_tabs() -> void:
 		Ui.decorate_menu(b, t.id, true)
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_ALL
-		b.add_theme_font_override("font", SeaTheme.display_font())
-		b.add_theme_font_size_override("font_size", 19)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(go.bind(t.id))
 		tab_bar.add_child(b)
 	var help := Ui.button("Help")
 	Ui.decorate_menu(help, "help", true)
+	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	help.tooltip_text = "Open the Captain’s Guide (H)"
 	help.pressed.connect(show_guide)
 	tab_bar.add_child(help)
