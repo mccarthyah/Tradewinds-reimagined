@@ -1,0 +1,26 @@
+{
+  "name": "tradewinds-reimagined",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tradewinds Reimagined — an original seafaring game built in Godot.",
+  "scripts": {
+    "start": "node tools/build-site.mjs && node server.mjs",
+    "dev": "npm start",
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node tools/sim.mjs",
+    "art": "node tools/chart-preview.mjs",
+    "build": "node tools/build-site.mjs",
+    "godot": "bash tools/build-godot.sh",
+    "godot:test": "godot --headless --path godot -s res://tests/smoke.gd",
+    "godot:build": "bash tools/build-godot.sh",
+    "parity": "tools/parity.sh"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

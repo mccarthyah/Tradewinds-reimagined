@@ -1,25 +1,27 @@
-# Godot 4.2+ specific ignores
-~*.dll
+# Runtime & tooling
+node_modules/
+dist/
+_site/
+/build/
+coverage/
+*.log
+.DS_Store
 
-# Godot 4+ specific ignores
-.godot/
-.nomedia
-
-# Godot-specific ignores
-.import/
-export.cfg
-export_credentials.cfg
+# Local scratch
+tmp/
 *.tmp
+*.json.lock
 
-# Imported translations (automatically generated from CSV files)
-*.translation
+# Editor
+.vscode/
+.idea/
 
-# Mono-specific ignores
-.mono/
-data_*/
-mono_crash.*.json
+# Godot: the editor cache is local state.
+godot/.godot/
+godot/.gdignore
 
-# Export outputs
-*.exe
-# Uncomment if your project does not version PCK files as runtime dependencies.
-# *.pck
+# The web export IS committed (godot/build/web/, ~39 MB) so the Godot build
+# ships without CI needing export templates. Anything else in build/ is local.
+godot/build/*
+!godot/build/web/
+!godot/build/.gdignore

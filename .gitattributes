@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.ttf binary
+*.jpg binary
+*.png binary
+
+# The Godot web export is committed so the build ships as-is. Keep it byte-exact:
+# no line-ending or text normalisation, or the pck's checksums change.
+godot/build/web/** -text -diff linguist-vendored
+*.wasm binary
+*.pck binary

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tradewinds — A Voyage of Fortune</title>
+<meta name="description" content="Tradewinds: a clean-room, original age-of-sail trading and adventure game for the browser. Buy low, sell high, and outrun the gallows across the Coral Verge.">
+<meta name="theme-color" content="#06161b">
+<link rel="icon" href="/art/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/Cinzel-Black.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/Cormorant-Medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/game.css">
+<link rel="stylesheet" href="/styles/screens.css">
+</head>
+<body>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <main id="app" aria-live="polite"></main>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <noscript>
+    <div style="padding:4rem;text-align:center;font-family:serif;color:#efe3c2;background:#06161b;min-height:100vh">
+      <h1>Tradewinds</h1>
+      <p>This voyage needs JavaScript to sail. Please enable it and set a fresh course.</p>
+    </div>
+  </noscript>
+  <script type="module" src="/src/ui/app.js"></script>
+</body>
+</html>
