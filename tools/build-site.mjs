@@ -7,7 +7,7 @@ const source = new URL('../godot/build/web/', import.meta.url);
 const output = new URL('../_site/', import.meta.url);
 const files = [
   'index.html', 'index.js', 'index.wasm', 'index.pck', 'index.png',
-  'index.icon.png', 'index.apple-touch-icon.png', 'index.audio.worklet.js',
+  'index.audio.worklet.js',
   'index.audio.position.worklet.js',
 ];
 
@@ -30,19 +30,28 @@ if (!match) throw new Error('Cannot find the Godot export configuration.');
 const config = JSON.parse(match[1]);
 config.mainPack = packName;
 config.fileSizes = { [packName]: pack.length, 'index.wasm': (await stat(new URL('index.wasm', source))).size };
+const icons = await Promise.all([
+  ['ship-tab.png', 'icon', 'image/png', '32x32', 'index.icon.png'],
+  ['ship-bookmark.svg', 'icon', 'image/svg+xml', 'any'],
+  ['ship-bookmark.png', 'apple-touch-icon', 'image/png', '180x180', 'index.apple-touch-icon.png'],
+].map(async ([source, rel, type, sizes, legacy]) => {
+  const bytes = await readFile(new URL(`../assets/web/${source}`, import.meta.url));
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  const name = source.replace(/\.[^.]+$/, (ext) => `.${hash}${ext}`);
+  return { name, bytes, legacy, link: `<link rel="${rel}" type="${type}" sizes="${sizes}" href="${name}">` };
+}));
 const html = shell.replace(configLine, () => `const GODOT_CONFIG = ${JSON.stringify(config)};`)
   .replace(/<link\b[^>]*rel="(?:icon|apple-touch-icon)"[^>]*>/g, '')
-  .replace('</head>', `  <link rel="icon" type="image/svg+xml" href="ship-bookmark.svg?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="ship-bookmark.png?v=2">
-</head>`);
+  .replace('</head>', `${icons.map(({ link }) => `  ${link}`).join('\n')}\n</head>`);
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 for (const file of files.filter((name) => name !== 'index.html' && name !== 'index.pck')) {
   await cp(new URL(file, source), new URL(file, output));
 }
-for (const icon of ['ship-bookmark.svg', 'ship-bookmark.png']) {
-  await cp(new URL(`../assets/web/${icon}`, import.meta.url), new URL(icon, output));
+for (const { name, bytes, legacy } of icons) {
+  await writeFile(new URL(name, output), bytes);
+  if (legacy) await writeFile(new URL(legacy, output), bytes);
 }
 await writeFile(new URL('index.html', output), html);
 await writeFile(new URL(packName, output), pack);
