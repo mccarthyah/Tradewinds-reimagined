@@ -30,12 +30,19 @@ if (!match) throw new Error('Cannot find the Godot export configuration.');
 const config = JSON.parse(match[1]);
 config.mainPack = packName;
 config.fileSizes = { [packName]: pack.length, 'index.wasm': (await stat(new URL('index.wasm', source))).size };
-const html = shell.replace(configLine, () => `const GODOT_CONFIG = ${JSON.stringify(config)};`);
+const html = shell.replace(configLine, () => `const GODOT_CONFIG = ${JSON.stringify(config)};`)
+  .replace(/<link\b[^>]*rel="(?:icon|apple-touch-icon)"[^>]*>/g, '')
+  .replace('</head>', `  <link rel="icon" type="image/svg+xml" href="ship-bookmark.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="ship-bookmark.png">
+</head>`);
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 for (const file of files.filter((name) => name !== 'index.html' && name !== 'index.pck')) {
   await cp(new URL(file, source), new URL(file, output));
+}
+for (const icon of ['ship-bookmark.svg', 'ship-bookmark.png']) {
+  await cp(new URL(`../assets/web/${icon}`, import.meta.url), new URL(icon, output));
 }
 await writeFile(new URL('index.html', output), html);
 await writeFile(new URL(packName, output), pack);

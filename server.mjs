@@ -9,6 +9,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.wasm': 'application/wasm',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.pck': 'application/octet-stream',
 };
@@ -22,7 +23,7 @@ const server = http.createServer(async (req, res) => {
     }
     const name = path === '/' ? 'index.html' : path.slice(1);
     const type = MIME[extname(name)];
-    if (!type || !/^index\.(?:[a-z.]+|[a-f0-9]{16}\.pck)$/.test(name)) {
+    if (!type || (!/^ship-bookmark\.(svg|png)$/.test(name) && !/^index\.(?:[a-z.]+|[a-f0-9]{16}\.pck)$/.test(name))) {
       res.writeHead(404).end('Not found');
       return;
     }
