@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#123a40"/>
-  <path fill="#c65f3f" d="M32 7l16 4-16 5z"/>
-  <path fill="#f2e6c9" d="M29 14v26H10zm6 6l16 20H35z"/>
-  <path fill="#d8b768" d="M8 44h48L46 54H18z"/>
-  <path d="M10 58q5-4 11 0t11 0t11 0t11 0" fill="none" stroke="#6f9a8d" stroke-width="2" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="12" fill="#0b232c"/>
+  <rect x="2" y="2" width="60" height="60" rx="10" fill="none" stroke="#a88952"/>
+  <g fill="none" stroke="#b69a63" stroke-width="1.25">
+    <path d="M19 16v30M33 9v36M46 17v27M12 43 19 16 33 9 46 17 57 38M47 44l12-8"/>
+  </g>
+  <g fill="#e8d5a6">
+    <path d="m13 22 12-2q-2 5 0 9l-13 2q3-5 1-9Zm-1 11 14-2q-2 5 0 9l-15 3q3-6 1-10Z"/>
+    <path d="m25 16 15-2q-2 5 0 9l-15 3q3-6 0-10Zm1 12 15-3q-2 5 0 11l-15 3q3-6 0-11Z"/>
+    <path d="m45 22 9 11-9 3q2-7 0-14Z"/>
+  </g>
+  <path fill="#aa894f" d="m6 43 10 2 30-3 11-4-4 9-10 6H17l-7-4z"/>
+  <path d="m12 48 30-1 10-4M9 56q9-2 17 0t17 0l10-2" fill="none" stroke="#e8d5a6" stroke-width="1.3"/>
 </svg>

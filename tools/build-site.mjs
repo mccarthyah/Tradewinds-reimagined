@@ -32,8 +32,8 @@ config.mainPack = packName;
 config.fileSizes = { [packName]: pack.length, 'index.wasm': (await stat(new URL('index.wasm', source))).size };
 const html = shell.replace(configLine, () => `const GODOT_CONFIG = ${JSON.stringify(config)};`)
   .replace(/<link\b[^>]*rel="(?:icon|apple-touch-icon)"[^>]*>/g, '')
-  .replace('</head>', `  <link rel="icon" type="image/svg+xml" href="ship-bookmark.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="ship-bookmark.png">
+  .replace('</head>', `  <link rel="icon" type="image/svg+xml" href="ship-bookmark.svg?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="ship-bookmark.png?v=2">
 </head>`);
 
 await rm(output, { recursive: true, force: true });
